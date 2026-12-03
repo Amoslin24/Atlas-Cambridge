@@ -24,10 +24,31 @@ jobs:
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
           import assert from 'node:assert/strict';
-          import { readFileSync } from 'node:fs';
+          import { readFileSync, mkdirSync } from 'node:fs';
           import { setTimeout as delay } from 'node:timers/promises';
           const expected = readFileSync('index.html','utf8').match(/<title>Atlas ([\d.]+)/)[1];
           const url = 'https://amoslin24.github.io/Atlas-Cambridge/';
+          // Synthetic regression data models the real workflow; no student information is published.
+          const students = [
+            {id:'QA-A',name:'Fixture Alpha',set:'QA',className:'401',level:'KET'},
+            {id:'QA-B',name:'Fixture Beta',set:'QA',className:'402',level:'KET'},
+            {id:'QA-C',name:'Fixture Gamma',set:'QA-YLE',className:'403',level:'Movers'}
+          ];
+          const roster = students.slice(0,2).map(({id,set,className})=>({id,set,className}));
+          const exams = [
+            {id:'QA-READ',name:'Reading only',date:'2026-12-03',level:'KET',kind:'practice',set:'QA',source:'',standard:false,speakingMax:null,roster},
+            {id:'QA-OFFICIAL',name:'Official result',date:'2026-05-20',level:'KET',kind:'official',set:'QA',source:'Official result',standard:false,speakingMax:null,roster},
+            {id:'QA-YLE',name:'Movers mock reading',date:'2026-12-03',level:'Movers',kind:'practice',set:'QA-YLE',source:'Synthetic standard-format fixture',standard:true,speakingMax:null,roster:[{id:'QA-C',set:'QA-YLE',className:'403'}]}
+          ];
+          const records = [
+            {examId:'QA-READ',studentId:'QA-A',absent:false,scores:{R1:6,R2:7,R3:5,R4:6,R5:0}},
+            {examId:'QA-READ',studentId:'QA-B',absent:false,scores:{R1:3,R2:2,R3:0,R4:1}},
+            {examId:'QA-OFFICIAL',studentId:'QA-A',absent:false,scores:{R:123,W:128,L:130,S:139}},
+            {examId:'QA-OFFICIAL',studentId:'QA-B',absent:true,scores:{}},
+            {examId:'QA-YLE',studentId:'QA-C',absent:false,scores:{R1:5,R2:6,R3:5,R4:4,R5:4,R6:5}}
+          ];
+          const fixture={version:1,demo:false,students,exams,records,notes:[]};
+          mkdirSync('qa-screenshots',{recursive:true});
           const browser = await chromium.launch({headless:true});
           try {
             for (const width of [1280,390]) {
@@ -43,18 +64,53 @@ jobs:
               }
               assert(loaded, 'Expected release not served: '+expected);
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
+              await page.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
+              await page.reload({waitUntil:'domcontentloaded'});
+              await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               await page.locator('button.nav').filter({hasText:'学生'}).click();
-              await page.getByRole('heading',{name:'学生档案'}).waitFor();
-              await page.getByRole('button',{name:'查看档案 →'}).first().click();
+              await page.getByRole('heading',{name:'学生档案',exact:true}).waitFor();
+              await page.getByRole('button',{name:'Fixture Alpha',exact:true}).click();
+              await page.getByRole('heading',{name:'Fixture Alpha',exact:true}).waitFor();
+              await page.getByTestId('student-radar').waitFor();
+              assert.equal(await page.getByTestId('student-radar').count(),1);
+              assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('Part 5 0%'));
+              assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
+              assert((await page.getByTestId('official-summary').innerText()).includes('130 Scale · A2'));
               await page.getByRole('heading',{name:'全部考试历史'}).waitFor();
-              await page.getByRole('heading',{name:/本场成绩/}).waitFor();
+              await page.screenshot({path:'qa-screenshots/student-'+width+'.png',fullPage:true});
+              await page.getByLabel('切换学生',{exact:true}).selectOption('QA-B');
+              await page.getByTestId('student-radar').waitFor();
+              assert.equal(await page.locator('.radar-fill').count(),0,'Missing Part must not form polygon');
+              assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('Part 5 未测'));
+              await page.getByLabel('切换学生',{exact:true}).selectOption('QA-C');
+              assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 4 / 5 盾'));
+              await page.getByLabel('切换学生',{exact:true}).selectOption('QA-A');
+              await page.getByLabel('历史考试场次',{exact:true}).selectOption('QA-OFFICIAL');
+              assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('正式分技能画像'));
+              await page.getByLabel('历史考试场次',{exact:true}).selectOption('QA-READ');
               await page.getByRole('button',{name:'生成报告'}).click();
               await page.getByRole('heading',{name:'英语学习阶段报告'}).waitFor();
+              assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
+              await page.locator('button.nav').filter({hasText:'班级'}).click();
+              await page.getByLabel('SET',{exact:true}).selectOption('QA');
+              await page.getByLabel('考试场次',{exact:true}).selectOption('QA-READ');
+              await page.getByRole('heading',{name:'班级成绩热力图'}).waitFor();
+              assert.equal(await page.getByTestId('heat-cell').count(),10);
+              assert(await page.locator('[data-testid="heat-cell"].hm-0').count()>0);
+              assert(await page.locator('[data-testid="heat-cell"].hm-na').count()>0);
+              assert(await page.locator('[data-testid="heat-cell"].hm-4').count()>0);
+              await page.screenshot({path:'qa-screenshots/cohort-'+width+'.png',fullPage:true});
               await page.locator('button.nav').filter({hasText:'设置'}).click();
               await page.getByRole('heading',{name:'YLE 模拟盾牌参考区间'}).waitFor();
               assert.equal(errors.length,0,errors.join('\n'));
-              console.log('PASS: '+width+'px, student directory, profile, report, rules, no page errors');
+              console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report and full-cell heatmap');
               await context.close();
             }
           } finally { await browser.close(); }
           JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-qa-screenshots
+          path: qa-screenshots
+          if-no-files-found: ignore
