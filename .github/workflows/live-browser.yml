@@ -74,10 +74,10 @@ jobs:
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               // The home screen counts grouped events, not independent score sheets.
               assert.equal(await page.getByTestId('home-event').count(),4);
-              const homeReading=page.getByTestId('home-event').filter({hasText:'2026.12.03 Midterm Test'});
+              const homeReading=page.getByTestId('home-event').filter({hasText:'2026.12.03 Mid-Semester Test'});
               assert.equal(await homeReading.count(),1);
               await homeReading.getByRole('button',{name:'查看 →',exact:true}).click();
-              const homeExpanded=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Midterm Test'});
+              const homeExpanded=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Mid-Semester Test'});
               assert.equal(await homeExpanded.locator('tbody tr').count(),2);
               await homeExpanded.locator('.event-toggle').click();
               assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
@@ -187,7 +187,7 @@ jobs:
               // Assessment list shows one collapsed event across SETs and levels.
               assert.equal(await page.getByTestId('assessment-event').count(),4);
               assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
-              const readingEvent=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Midterm Test'});
+              const readingEvent=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Mid-Semester Test'});
               assert.equal(await readingEvent.count(),1);
               await readingEvent.locator('.event-toggle').click();
               assert.equal(await readingEvent.locator('tbody tr').count(),2);
@@ -200,11 +200,15 @@ jobs:
               await page.getByTestId('paper-history').waitFor();
               await page.getByLabel('试卷级别',{exact:true}).selectOption('PET');
               assert((await page.getByTestId('paper-history').innerText()).includes('Synthetic PET paper'));
-              assert((await page.getByTestId('paper-history').innerText()).includes('2026.12.03 Midterm Test'));
+              assert((await page.getByTestId('paper-history').innerText()).includes('2026.12.03 Mid-Semester Test'));
               await page.getByRole('button',{name:'返回测评',exact:true}).click();
 
               await page.getByRole('button',{name:'＋ 新建测评'}).click();
-              await page.getByLabel('考试类型',{exact:true}).selectOption('Diagnostic Test');
+              await page.getByLabel('考试类型',{exact:true}).selectOption('Baseline Test');
+              assert.deepEqual(await page.getByLabel('考试类型',{exact:true}).locator('option').allTextContents(),['Baseline Test','Mid-Semester Test','End-of-Semester Test','Mock Test','Official Exam']);
+              assert.equal(await page.getByLabel('试卷来源',{exact:true}).count(),0);
+              assert.equal(await page.getByLabel('成绩类型',{exact:true}).count(),0);
+
               await page.getByLabel('教学 SET',{exact:true}).selectOption('QA');
               await page.getByLabel('考试级别',{exact:true}).selectOption('KET');
               assert.equal(await page.getByLabel('测评范围 Reading',{exact:true}).isChecked(),true);
@@ -251,10 +255,13 @@ jobs:
               await page.getByTestId('cohort-heatmap').waitFor();
               assert.equal(await page.getByTestId('heat-cell').count(),5);
               const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
-              const created = saved.exams.find(e=>e.assessmentType==='Diagnostic Test');
+              const created = saved.exams.find(e=>e.assessmentType==='Baseline Test');
               assert.deepEqual(created.scope,['R']);
               assert.deepEqual(created.roster.map(x=>x.id),['QA-A']);
               assert.equal(saved.records.find(x=>x.examId===created.id).scores.R5,0);
+              assert.equal(created.source,'');
+              assert.equal(created.kind,'practice');
+              assert.equal(created.assessmentType,'Baseline Test');
               await page.getByRole('button',{name:'Fixture Alpha',exact:true}).click();
               await page.getByTestId('student-radar').waitFor();
               assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('Part 5 0%'));
@@ -319,6 +326,15 @@ jobs:
               await page.getByRole('button',{name:'读取本机旧网站数据',exact:true}).click();
               assert(await page.getByTestId('apply-migration').isDisabled());
               assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-local-v1')).attempts.length),1);
+              const beforePaper=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.evaluate(()=>openPaperEdit('QA-READ'));
+              await page.getByTestId('paper-edit').waitFor();
+              await page.getByLabel('试卷来源（选填）',{exact:true}).fill('Trainer 1 · Test 6');
+              await page.getByRole('button',{name:'保存试卷来源',exact:true}).click();
+              const afterPaper=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(afterPaper.exams.find(e=>e.id==='QA-READ').source,'Trainer 1 · Test 6');
+              assert.deepEqual(afterPaper.records,beforePaper.records);
+
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
