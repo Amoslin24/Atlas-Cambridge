@@ -37,8 +37,8 @@ jobs:
           ];
           const roster = students.slice(0,2).map(({id,set,className})=>({id,set,className}));
           const exams = [
-            {id:'QA-READ',name:'Reading only',date:'2026-12-03',level:'KET',kind:'practice',set:'QA',source:'',standard:false,speakingMax:null,roster},
-            {id:'QA-READ-PET',name:'Reading only',date:'2026-12-03',level:'PET',kind:'practice',set:'QA',source:'Synthetic PET paper',scope:['R'],standard:false,speakingMax:null,roster:[{id:'QA-D',set:'QA',className:'404'}]},
+            {id:'QA-READ',name:'Reading only',assessmentType:'Midterm Test',date:'2026-12-03',level:'KET',kind:'practice',set:'QA',source:'',standard:false,speakingMax:null,roster},
+            {id:'QA-READ-PET',name:'Reading only',assessmentType:'Midterm Test',date:'2026-12-03',level:'PET',kind:'practice',set:'QA',source:'Synthetic PET paper',scope:['R'],standard:false,speakingMax:null,roster:[{id:'QA-D',set:'QA',className:'404'}]},
             {id:'QA-PREV',name:'Previous reading',date:'2026-10-03',level:'KET',kind:'practice',set:'QA-Previous',source:'',scope:['R'],standard:false,speakingMax:null,roster},
             {id:'QA-OFFICIAL',name:'Official result',date:'2026-05-20',level:'KET',kind:'official',set:'QA',source:'Official result',standard:false,speakingMax:null,roster},
             {id:'QA-YLE',name:'Movers mock reading',date:'2026-12-03',level:'Movers',kind:'practice',set:'QA-YLE',source:'Synthetic standard-format fixture',standard:true,speakingMax:null,roster:[{id:'QA-C',set:'QA-YLE',className:'403'}]}
@@ -74,10 +74,10 @@ jobs:
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               // The home screen counts grouped events, not independent score sheets.
               assert.equal(await page.getByTestId('home-event').count(),4);
-              const homeReading=page.getByTestId('home-event').filter({hasText:'Reading only'});
+              const homeReading=page.getByTestId('home-event').filter({hasText:'2026.12.03 Midterm Test'});
               assert.equal(await homeReading.count(),1);
               await homeReading.getByRole('button',{name:'查看 →',exact:true}).click();
-              const homeExpanded=page.getByTestId('assessment-event').filter({hasText:'Reading only'});
+              const homeExpanded=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Midterm Test'});
               assert.equal(await homeExpanded.locator('tbody tr').count(),2);
               await homeExpanded.locator('.event-toggle').click();
               assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
@@ -187,7 +187,7 @@ jobs:
               // Assessment list shows one collapsed event across SETs and levels.
               assert.equal(await page.getByTestId('assessment-event').count(),4);
               assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
-              const readingEvent=page.getByTestId('assessment-event').filter({hasText:'Reading only'});
+              const readingEvent=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Midterm Test'});
               assert.equal(await readingEvent.count(),1);
               await readingEvent.locator('.event-toggle').click();
               assert.equal(await readingEvent.locator('tbody tr').count(),2);
@@ -196,8 +196,15 @@ jobs:
               await page.screenshot({path:'qa-screenshots/events-'+width+'.png',fullPage:true});
               await readingEvent.locator('.event-toggle').click();
               assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
+              await page.getByRole('button',{name:'试卷使用记录',exact:true}).click();
+              await page.getByTestId('paper-history').waitFor();
+              await page.getByLabel('试卷级别',{exact:true}).selectOption('PET');
+              assert((await page.getByTestId('paper-history').innerText()).includes('Synthetic PET paper'));
+              assert((await page.getByTestId('paper-history').innerText()).includes('2026.12.03 Midterm Test'));
+              await page.getByRole('button',{name:'返回测评',exact:true}).click();
+
               await page.getByRole('button',{name:'＋ 新建测评'}).click();
-              await page.getByLabel('考试名称',{exact:true}).fill('QA Reading workflow');
+              await page.getByLabel('考试类型',{exact:true}).selectOption('Diagnostic Test');
               await page.getByLabel('教学 SET',{exact:true}).selectOption('QA');
               await page.getByLabel('考试级别',{exact:true}).selectOption('KET');
               assert.equal(await page.getByLabel('测评范围 Reading',{exact:true}).isChecked(),true);
@@ -244,7 +251,7 @@ jobs:
               await page.getByTestId('cohort-heatmap').waitFor();
               assert.equal(await page.getByTestId('heat-cell').count(),5);
               const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
-              const created = saved.exams.find(e=>e.name==='QA Reading workflow');
+              const created = saved.exams.find(e=>e.assessmentType==='Diagnostic Test');
               assert.deepEqual(created.scope,['R']);
               assert.deepEqual(created.roster.map(x=>x.id),['QA-A']);
               assert.equal(saved.records.find(x=>x.examId===created.id).scores.R5,0);
