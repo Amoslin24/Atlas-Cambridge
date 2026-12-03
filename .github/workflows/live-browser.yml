@@ -214,7 +214,25 @@ jobs:
 
               assert.equal(await page.locator('table.editor tbody tr').count(),1);
               assert.equal(await page.locator('table.editor input[type=number]').count(),5);
-              for(const [i,v] of [6,7,5,6,0].entries()) await page.locator('table.editor input[type=number]').nth(i).fill(String(v));
+              // Generate a real XLSX, read its actual cells, and import a filled copy.
+              const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'下载 Excel 模板',exact:true}).click()]);
+              assert(download.suggestedFilename().endsWith('.xlsx'));
+              const workbook=await page.evaluate(async()=>{
+                const fs=visibleFields(),original=zipStore;
+                const plain=scoreXlsx(draft,fs,draft.rows);
+                const decoded=await readXlsx(new File([plain],'blank.xlsx'));
+                zipStore=entries=>{const key='xl/worksheets/sheet1.xml';let xml=entries[key];[6,7,5,6,0].forEach((v,i)=>{const cell=xlsxCol(i+1)+'2';const re=new RegExp('<c r="'+cell+'" s="2" t="inlineStr"><is><t xml:space="preserve"></t></is></c>');if(!re.test(xml))throw Error('Missing '+cell);xml=xml.replace(re,'<c r="'+cell+'" s="2"><v>'+v+'</v></c>');});return original({...entries,[key]:xml});};
+                try{return {decoded,filled:[...scoreXlsx(draft,fs,draft.rows)]};}finally{zipStore=original;}
+              });
+              assert(workbook.decoded[0].includes('Reading · Part 2 / 7'));
+              assert(workbook.decoded[0].includes('__StudentID'));
+              await page.locator('#csvFile').setInputFiles({name:'filled.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(workbook.filled)});
+              await page.getByTestId('score-import-preview').waitFor();
+              assert((await page.getByTestId('score-import-preview').innerText()).includes('异常 0 项'));
+              await page.getByTestId('apply-score-import').click();
+              assert.equal(await page.locator('table.editor input[type=number]').nth(4).inputValue(),'0');
+              assert.equal(await page.locator('table.editor input[type=number]').nth(1).inputValue(),'7');
+
               assert((await page.locator('#entryStatus').innerText()).includes('1 已录齐'));
               await page.screenshot({path:'qa-screenshots/entry-'+width+'.png',fullPage:true});
               await page.getByRole('button',{name:'确认保存成绩'}).click();
