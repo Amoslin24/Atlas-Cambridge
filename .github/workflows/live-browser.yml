@@ -72,6 +72,18 @@ jobs:
               await page.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
               await page.reload({waitUntil:'domcontentloaded'});
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
+              // The home screen counts grouped events, not independent score sheets.
+              assert.equal(await page.getByTestId('home-event').count(),4);
+              const homeReading=page.getByTestId('home-event').filter({hasText:'Reading only'});
+              assert.equal(await homeReading.count(),1);
+              await homeReading.getByRole('button',{name:'查看 →',exact:true}).click();
+              const homeExpanded=page.getByTestId('assessment-event').filter({hasText:'Reading only'});
+              assert.equal(await homeExpanded.locator('tbody tr').count(),2);
+              await homeExpanded.locator('.event-toggle').click();
+              assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
+              await page.locator('button.nav').filter({hasText:'总览'}).click();
+              await page.screenshot({path:'qa-screenshots/home-'+width+'.png',fullPage:true});
+
               await page.locator('button.nav').filter({hasText:'学生'}).click();
               await page.getByRole('heading',{name:'学生档案',exact:true}).waitFor();
               await page.getByRole('button',{name:'Fixture Alpha',exact:true}).click();
@@ -82,6 +94,14 @@ jobs:
               assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
               assert((await page.getByTestId('official-summary').innerText()).includes('130 Scale · A2'));
               await page.getByRole('heading',{name:'全部考试历史'}).waitFor();
+              const historyPanel=page.getByTestId('profile-secondary-history');
+              assert.equal(await historyPanel.evaluate(el=>el.open),false);
+              assert.equal(await page.getByTestId('profile-secondary-compare').evaluate(el=>el.open),false);
+              await historyPanel.locator('summary').click();
+              assert.equal(await historyPanel.evaluate(el=>el.open),true);
+              assert(await historyPanel.locator('tbody tr').count()>=2);
+              await historyPanel.locator('summary').click();
+
               assert.equal(await page.getByTestId('advice-item').count(),1);
               assert((await page.getByTestId('learning-advice').innerText()).includes('语法与功能词'));
               assert((await page.getByTestId('learning-advice').innerText()).includes('独立复测'));
@@ -182,6 +202,12 @@ jobs:
               assert.equal(await page.locator('[data-student="QA-D"]').isChecked(),false);
               await page.locator('[data-student="QA-B"]').uncheck();
               await page.getByRole('button',{name:'确认名单并录入 →'}).click();
+              const entrySetup=page.getByTestId('entry-setup');
+              assert.equal(await entrySetup.evaluate(el=>el.open),false);
+              await entrySetup.locator('summary').click();
+              assert.equal(await entrySetup.evaluate(el=>el.open),true);
+              await entrySetup.locator('summary').click();
+
               assert.equal(await page.locator('table.editor tbody tr').count(),1);
               assert.equal(await page.locator('table.editor input[type=number]').count(),5);
               for(const [i,v] of [6,7,5,6,0].entries()) await page.locator('table.editor input[type=number]').nth(i).fill(String(v));
