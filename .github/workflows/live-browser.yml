@@ -231,6 +231,36 @@ jobs:
               assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('Part 5 0%'));
               await page.locator('button.nav').filter({hasText:'设置'}).click();
               await page.getByRole('heading',{name:'YLE 模拟盾牌参考区间'}).waitFor();
+
+              // Roster reconciliation: update an existing ID without changing historical scores.
+              const beforeRoster=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.locator('button.nav').filter({hasText:'学生'}).click();
+              await page.getByRole('button',{name:'批量更新名单',exact:true}).click();
+              await page.getByLabel('粘贴学生名单',{exact:true}).fill('StudentID,Name,Class,SET,Level\nQA-A,Fixture Alpha,401,QA-Moved,PET\n,Fixture New,405,QA-Moved,KET');
+              await page.getByRole('button',{name:'预览名单',exact:true}).click();
+              await page.getByTestId('roster-preview').waitFor();
+              assert.equal(await page.getByTestId('roster-preview-row').count(),2);
+              assert((await page.getByTestId('roster-preview').innerText()).includes('更新 1'));
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeRoster);
+              await page.getByTestId('apply-roster').click();
+              const afterRoster=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(afterRoster.students.find(x=>x.id==='QA-A').set,'QA-Moved');
+              assert.equal(afterRoster.students.find(x=>x.id==='QA-A').level,'PET');
+              assert.equal(afterRoster.students.length,beforeRoster.students.length+1);
+              assert.deepEqual(afterRoster.exams,beforeRoster.exams);
+              assert.deepEqual(afterRoster.records,beforeRoster.records);
+              await page.locator('button.nav').filter({hasText:'设置'}).click();
+              page.once('dialog',d=>d.accept());
+              await page.getByRole('button',{name:'恢复上次更新前的学生资料',exact:true}).click();
+              const rolled=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(rolled.students.find(x=>x.id==='QA-A').set,'QA');
+              assert.equal(rolled.students.length,afterRoster.students.length);
+              assert.deepEqual(rolled.records,beforeRoster.records);
+              await page.locator('button.nav').filter({hasText:'学生'}).click();
+              await page.getByRole('button',{name:'批量更新名单',exact:true}).click();
+              await page.getByLabel('粘贴学生名单',{exact:true}).fill('StudentID,Name,Class,SET,Level\nQA-A,Fixture Alpha,401,QA,PET\nQA-A,Fixture Alpha,401,QA,KET');
+              await page.getByRole('button',{name:'预览名单',exact:true}).click();
+              assert(await page.getByTestId('apply-roster').isDisabled());
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
