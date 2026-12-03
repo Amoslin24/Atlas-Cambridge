@@ -98,6 +98,26 @@ jobs:
               await page.getByRole('heading',{name:'英语学习阶段报告'}).waitFor();
               assert((await page.getByTestId('learning-advice').innerText()).includes('语法与功能词'));
               assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
+              await page.getByTestId('atlas-statement').waitFor();
+              assert.equal(await page.getByTestId('report-radar').count(),1);
+              assert((await page.getByTestId('report-radar').innerText()).includes('Part 5'));
+              assert((await page.getByTestId('parent-feedback').innerText()).includes('语法与功能词'));
+              await page.getByLabel('报告场次',{exact:true}).selectOption('QA-OFFICIAL');
+              assert((await page.getByTestId('report-radar').innerText()).includes('Reading'));
+              await page.getByLabel('报告场次',{exact:true}).selectOption('QA-READ');
+              await page.locator('#st-parent-edit').fill('家长反馈验收：继续独立阅读练习。');
+              await page.getByRole('button',{name:'应用修改',exact:true}).click();
+              assert((await page.getByTestId('parent-feedback').innerText()).includes('家长反馈验收'));
+              await page.getByRole('button',{name:'恢复自动反馈',exact:true}).click();
+              assert((await page.getByTestId('parent-feedback').innerText()).includes('语法与功能词'));
+              await page.screenshot({path:'qa-screenshots/statement-'+width+'.png',fullPage:true});
+              await page.emulateMedia({media:'print'});
+              assert(await page.getByTestId('report-radar').isVisible());
+              assert(await page.locator('.statement-toolbar').isHidden());
+              assert(await page.locator('.st-feedback-editor').isHidden());
+              await page.pdf({path:'qa-screenshots/statement-'+width+'.pdf',format:'A4',printBackground:true,preferCSSPageSize:true});
+              await page.emulateMedia({media:'screen'});
+
               await page.locator('button.nav').filter({hasText:'班级'}).click();
               await page.getByLabel('SET',{exact:true}).selectOption('QA');
               await page.getByLabel('考试场次',{exact:true}).selectOption('QA-READ');
