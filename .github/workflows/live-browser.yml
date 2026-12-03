@@ -1,0 +1,60 @@
+name: Atlas live browser smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - .github/workflows/live-browser.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Verify deployed Atlas in Chromium
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { setTimeout as delay } from 'node:timers/promises';
+          const expected = readFileSync('index.html','utf8').match(/<title>Atlas ([\d.]+)/)[1];
+          const url = 'https://amoslin24.github.io/Atlas-Cambridge/';
+          const browser = await chromium.launch({headless:true});
+          try {
+            for (const width of [1280,390]) {
+              const context = await browser.newContext({viewport:{width,height:900}});
+              const page = await context.newPage();
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              let loaded=false;
+              for(let i=0;i<18;i++){
+                await page.goto(url+'?browser_test='+Date.now(),{waitUntil:'domcontentloaded'}).catch(()=>{});
+                if((await page.title()).includes('Atlas '+expected)){loaded=true;break;}
+                await delay(10000);
+              }
+              assert(loaded, 'Expected release not served: '+expected);
+              await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
+              await page.locator('button.nav').filter({hasText:'学生'}).click();
+              await page.getByRole('heading',{name:'学生档案'}).waitFor();
+              await page.getByRole('button',{name:'查看档案 →'}).first().click();
+              await page.getByRole('heading',{name:'全部考试历史'}).waitFor();
+              await page.getByRole('heading',{name:/本场成绩/}).waitFor();
+              await page.getByRole('button',{name:'生成报告'}).click();
+              await page.getByRole('heading',{name:'英语学习阶段报告'}).waitFor();
+              await page.locator('button.nav').filter({hasText:'设置'}).click();
+              await page.getByRole('heading',{name:'YLE 模拟盾牌参考区间'}).waitFor();
+              assert.equal(errors.length,0,errors.join('\n'));
+              console.log('PASS: '+width+'px, student directory, profile, report, rules, no page errors');
+              await context.close();
+            }
+          } finally { await browser.close(); }
+          JS
