@@ -125,6 +125,10 @@ jobs:
               await page.getByLabel('考试场次',{exact:true}).selectOption('QA-READ');
               await page.getByRole('heading',{name:'班级成绩热力图'}).waitFor();
               assert.equal(await page.getByTestId('heat-cell').count(),10);
+              assert.equal(await page.getByTestId('cohort-skill-overview').count(),0,'Single skill must not show a redundant overview');
+              await page.getByTestId('cohort-part-summary').waitFor();
+              assert((await page.locator('.metrics').innerText()).includes('1 名学生纳入平均'));
+              assert((await page.locator('.metrics').innerText()).includes('Reading 平均得分率'));
               assert.equal(await page.getByTestId('advice-item').count(),0,'Small cohort should not trigger a class-wide diagnosis');
               assert(await page.locator('[data-testid="heat-cell"].hm-0').count()>0);
               assert(await page.locator('[data-testid="heat-cell"].hm-na').count()>0);
