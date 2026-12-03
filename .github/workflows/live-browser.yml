@@ -38,12 +38,14 @@ jobs:
           const roster = students.slice(0,2).map(({id,set,className})=>({id,set,className}));
           const exams = [
             {id:'QA-READ',name:'Reading only',date:'2026-12-03',level:'KET',kind:'practice',set:'QA',source:'',standard:false,speakingMax:null,roster},
+            {id:'QA-PREV',name:'Previous reading',date:'2026-10-03',level:'KET',kind:'practice',set:'QA-Previous',source:'',scope:['R'],standard:false,speakingMax:null,roster},
             {id:'QA-OFFICIAL',name:'Official result',date:'2026-05-20',level:'KET',kind:'official',set:'QA',source:'Official result',standard:false,speakingMax:null,roster},
             {id:'QA-YLE',name:'Movers mock reading',date:'2026-12-03',level:'Movers',kind:'practice',set:'QA-YLE',source:'Synthetic standard-format fixture',standard:true,speakingMax:null,roster:[{id:'QA-C',set:'QA-YLE',className:'403'}]}
           ];
           const records = [
             {examId:'QA-READ',studentId:'QA-A',absent:false,scores:{R1:6,R2:7,R3:5,R4:6,R5:0}},
             {examId:'QA-READ',studentId:'QA-B',absent:false,scores:{R1:3,R2:2,R3:0,R4:1}},
+            {examId:'QA-PREV',studentId:'QA-A',absent:false,scores:{R1:3,R2:3,R3:0,R4:2,R5:3}},
             {examId:'QA-OFFICIAL',studentId:'QA-A',absent:false,scores:{R:123,W:128,L:130,S:139}},
             {examId:'QA-OFFICIAL',studentId:'QA-B',absent:true,scores:{}},
             {examId:'QA-YLE',studentId:'QA-C',absent:false,scores:{R1:5,R2:6,R3:5,R4:4,R5:4,R6:5}}
@@ -106,6 +108,22 @@ jobs:
               assert(await page.locator('[data-testid="heat-cell"].hm-na').count()>0);
               assert(await page.locator('[data-testid="heat-cell"].hm-4').count()>0);
               await page.screenshot({path:'qa-screenshots/cohort-'+width+'.png',fullPage:true});
+              // Compare two groups separately from the paired student's change.
+              await page.getByLabel('对比场次',{exact:true}).selectOption('QA-PREV');
+              assert.equal(await page.getByTestId('comparison-part').count(),5);
+              assert((await page.getByTestId('comparison-part').first().innerText()).includes('+25 pp'));
+              await page.getByRole('button',{name:'相同学生变化',exact:true}).click();
+              assert((await page.getByTestId('comparison-part').first().innerText()).includes('+50 pp'));
+              assert((await page.getByTestId('comparison-part').first().innerText()).includes('配对有效学生 1 人'));
+              await page.screenshot({path:'qa-screenshots/comparison-'+width+'.png',fullPage:true});
+              await page.getByLabel('SET',{exact:true}).selectOption('QA-Previous');
+              await page.getByLabel('考试场次',{exact:true}).selectOption('QA-PREV');
+              await page.getByRole('button',{name:'Fixture Beta',exact:true}).click();
+              assert.equal(await page.getByLabel('历史考试场次',{exact:true}).inputValue(),'QA-PREV');
+              assert((await page.locator('.profile-status').innerText()).includes('本场尚未录入成绩'));
+              await page.locator('button.nav').filter({hasText:'班级'}).click();
+              await page.getByLabel('SET',{exact:true}).selectOption('QA');
+              await page.getByLabel('考试场次',{exact:true}).selectOption('QA-READ');
               // New assessment: the scope is Reading, not an incomplete full exam.
               assert((await page.locator('.metrics').innerText()).includes('本场录入完成'));
               await page.locator('button.nav').filter({hasText:'测评'}).click();
