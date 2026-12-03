@@ -277,15 +277,19 @@ jobs:
               const beforeRoster=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
               await page.locator('button.nav').filter({hasText:'学生'}).click();
               await page.getByRole('button',{name:'批量更新名单',exact:true}).click();
-              await page.getByLabel('粘贴学生名单',{exact:true}).fill('StudentID,Name,Class,SET,Level\nQA-A,Fixture Alpha,401,QA-Moved,PET\n,Fixture New,405,QA-Moved,KET');
+              await page.getByLabel('粘贴学生名单',{exact:true}).fill('Level,中文姓名,SET,英文姓名,行政班,学校学号,备注\nPET,测试甲,QA-Moved,Fixture Alpha,401,000123,fixture\nKET,测试乙,QA-Moved,Fixture New,405,000124,fixture');
               await page.getByRole('button',{name:'预览名单',exact:true}).click();
               await page.getByTestId('roster-preview').waitFor();
               assert.equal(await page.getByTestId('roster-preview-row').count(),2);
-              assert((await page.getByTestId('roster-preview').innerText()).includes('更新 1'));
+              await page.getByLabel('确认身份 2',{exact:true}).selectOption('QA-A');
+              assert((await page.getByTestId('roster-preview').innerText()).includes('更新 / 绑定 1'));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeRoster);
               await page.getByTestId('apply-roster').click();
               const afterRoster=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
-              assert.equal(afterRoster.students.find(x=>x.id==='QA-A').set,'QA-Moved');
+              assert.equal(afterRoster.students.find(x=>x.id==='QA-A').set,'QA-MOVED');
+              assert.equal(afterRoster.students.find(x=>x.id==='QA-A').schoolId,'000123');
+              assert.equal(afterRoster.students.find(x=>x.id==='QA-A').name,'测试甲 Fixture Alpha');
+              assert(afterRoster.students.some(x=>x.id==='000124'&&x.schoolId==='000124'));
               assert.equal(afterRoster.students.find(x=>x.id==='QA-A').level,'PET');
               assert.equal(afterRoster.students.length,beforeRoster.students.length+1);
               assert.deepEqual(afterRoster.exams,beforeRoster.exams);
@@ -300,13 +304,13 @@ jobs:
               assert.deepEqual(rolled.records,beforeRoster.records);
               await page.locator('button.nav').filter({hasText:'学生'}).click();
               await page.getByRole('button',{name:'批量更新名单',exact:true}).click();
-              await page.getByLabel('粘贴学生名单',{exact:true}).fill('StudentID,Name,Class,SET,Level\nQA-A,Fixture Alpha,401,QA,PET\nQA-A,Fixture Alpha,401,QA,KET');
+              await page.getByLabel('粘贴学生名单',{exact:true}).fill('StudentID,Name,Class,SET,Level\n000123,测试甲 Fixture Alpha,401,QA,PET\n000123,测试甲 Fixture Alpha,401,QA,KET');
               await page.getByRole('button',{name:'预览名单',exact:true}).click();
               assert(await page.getByTestId('apply-roster').isDisabled());
 
               // Append-only migration, preserving the current workspace.
               const beforeMigration=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
-              const oldFixture={schemaVersion:1,workspaceId:'qa-legacy',students:[{id:'legacy-alpha',name:'Fixture Alpha',className:'401',setName:'QA',currentLevel:'A2'}],exams:[{id:'old-paper',exam:'A2',kind:'practice',date:'2026-08-01',source:'QA old paper'}],attempts:[{id:'old-attempt',studentId:'legacy-alpha',examId:'old-paper',exam:'A2',kind:'practice',date:'2026-08-01',source:'QA old paper',setAtExam:'QA-History',classAtExam:'401',scores:{r_p1:6,r_p2:7,r_p3:5,r_p4:6,r_p5:0}}]};
+              const oldFixture={schemaVersion:1,workspaceId:'qa-legacy',students:[{id:'legacy-alpha',name:'测试甲 Fixture Alpha',externalStudentId:'000123',className:'401',setName:'QA',currentLevel:'A2'}],exams:[{id:'old-paper',exam:'A2',kind:'practice',date:'2026-08-01',source:'QA old paper'}],attempts:[{id:'old-attempt',studentId:'legacy-alpha',examId:'old-paper',exam:'A2',kind:'practice',date:'2026-08-01',source:'QA old paper',setAtExam:'QA-History',classAtExam:'401',scores:{r_p1:6,r_p2:7,r_p3:5,r_p4:6,r_p5:0}}]};
               await page.evaluate(d=>localStorage.setItem('cambridge-local-v1',JSON.stringify(d)),oldFixture);
               await page.locator('button.nav').filter({hasText:'设置'}).click();
               await page.getByRole('button',{name:'迁移预览',exact:true}).click();
