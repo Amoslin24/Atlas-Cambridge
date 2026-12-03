@@ -271,6 +271,29 @@ jobs:
               await page.getByLabel('粘贴学生名单',{exact:true}).fill('StudentID,Name,Class,SET,Level\nQA-A,Fixture Alpha,401,QA,PET\nQA-A,Fixture Alpha,401,QA,KET');
               await page.getByRole('button',{name:'预览名单',exact:true}).click();
               assert(await page.getByTestId('apply-roster').isDisabled());
+
+              // Append-only migration, preserving the current workspace.
+              const beforeMigration=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              const oldFixture={schemaVersion:1,workspaceId:'qa-legacy',students:[{id:'legacy-alpha',name:'Fixture Alpha',className:'401',setName:'QA',currentLevel:'A2'}],exams:[{id:'old-paper',exam:'A2',kind:'practice',date:'2026-08-01',source:'QA old paper'}],attempts:[{id:'old-attempt',studentId:'legacy-alpha',examId:'old-paper',exam:'A2',kind:'practice',date:'2026-08-01',source:'QA old paper',setAtExam:'QA-History',classAtExam:'401',scores:{r_p1:6,r_p2:7,r_p3:5,r_p4:6,r_p5:0}}]};
+              await page.evaluate(d=>localStorage.setItem('cambridge-local-v1',JSON.stringify(d)),oldFixture);
+              await page.locator('button.nav').filter({hasText:'设置'}).click();
+              await page.getByRole('button',{name:'迁移预览',exact:true}).click();
+              await page.getByRole('button',{name:'读取本机旧网站数据',exact:true}).click();
+              await page.getByTestId('migration-merge-preview').waitFor();
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeMigration);
+              page.once('dialog',d=>d.accept());
+              await page.getByTestId('apply-migration').click();
+              const afterMigration=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(afterMigration.students.length,beforeMigration.students.length);
+              assert.equal(afterMigration.records.length,beforeMigration.records.length+1);
+              assert.deepEqual(afterMigration.records.slice(0,beforeMigration.records.length),beforeMigration.records);
+              const migrated=afterMigration.records.at(-1);
+              assert.equal(migrated.studentId,'QA-A');
+              assert.equal(migrated.scores.R5,0);
+              assert.equal(afterMigration.exams.find(x=>x.id===migrated.examId).roster[0].set,'QA-History');
+              await page.getByRole('button',{name:'读取本机旧网站数据',exact:true}).click();
+              assert(await page.getByTestId('apply-migration').isDisabled());
+              assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-local-v1')).attempts.length),1);
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
