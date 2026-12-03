@@ -32,7 +32,8 @@ jobs:
           const students = [
             {id:'QA-A',name:'Fixture Alpha',set:'QA',className:'401',level:'KET'},
             {id:'QA-B',name:'Fixture Beta',set:'QA',className:'402',level:'KET'},
-            {id:'QA-C',name:'Fixture Gamma',set:'QA-YLE',className:'403',level:'Movers'}
+            {id:'QA-C',name:'Fixture Gamma',set:'QA-YLE',className:'403',level:'Movers'},
+            {id:'QA-D',name:'Fixture Delta',set:'QA',className:'404',level:'PET'}
           ];
           const roster = students.slice(0,2).map(({id,set,className})=>({id,set,className}));
           const exams = [
@@ -100,10 +101,40 @@ jobs:
               assert(await page.locator('[data-testid="heat-cell"].hm-na').count()>0);
               assert(await page.locator('[data-testid="heat-cell"].hm-4').count()>0);
               await page.screenshot({path:'qa-screenshots/cohort-'+width+'.png',fullPage:true});
+              // New assessment: the scope is Reading, not an incomplete full exam.
+              assert((await page.locator('.metrics').innerText()).includes('本场录入完成'));
+              await page.locator('button.nav').filter({hasText:'测评'}).click();
+              await page.getByRole('button',{name:'＋ 新建测评'}).click();
+              await page.getByLabel('考试名称',{exact:true}).fill('QA Reading workflow');
+              await page.getByLabel('教学 SET',{exact:true}).selectOption('QA');
+              await page.getByLabel('考试级别',{exact:true}).selectOption('KET');
+              assert.equal(await page.getByLabel('测评范围 Reading',{exact:true}).isChecked(),true);
+              assert.equal(await page.getByLabel('测评范围 Listening',{exact:true}).isChecked(),false);
+              assert.equal(await page.locator('[data-student="QA-A"]').isChecked(),true);
+              assert.equal(await page.locator('[data-student="QA-D"]').isChecked(),false);
+              await page.locator('[data-student="QA-B"]').uncheck();
+              await page.getByRole('button',{name:'确认名单并录入 →'}).click();
+              assert.equal(await page.locator('table.editor tbody tr').count(),1);
+              assert.equal(await page.locator('table.editor input[type=number]').count(),5);
+              for(const [i,v] of [6,7,5,6,0].entries()) await page.locator('table.editor input[type=number]').nth(i).fill(String(v));
+              assert((await page.locator('#entryStatus').innerText()).includes('1 已录齐'));
+              await page.screenshot({path:'qa-screenshots/entry-'+width+'.png',fullPage:true});
+              await page.getByRole('button',{name:'确认保存成绩'}).click();
+              await page.getByRole('heading',{name:'班级成绩热力图'}).waitFor();
+              assert((await page.locator('.metrics').innerText()).includes('1/1'));
+              assert.equal(await page.getByTestId('heat-cell').count(),5);
+              const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              const created = saved.exams.find(e=>e.name==='QA Reading workflow');
+              assert.deepEqual(created.scope,['R']);
+              assert.deepEqual(created.roster.map(x=>x.id),['QA-A']);
+              assert.equal(saved.records.find(x=>x.examId===created.id).scores.R5,0);
+              await page.getByRole('button',{name:'Fixture Alpha',exact:true}).click();
+              await page.getByTestId('student-radar').waitFor();
+              assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('Part 5 0%'));
               await page.locator('button.nav').filter({hasText:'设置'}).click();
               await page.getByRole('heading',{name:'YLE 模拟盾牌参考区间'}).waitFor();
               assert.equal(errors.length,0,errors.join('\n'));
-              console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report and full-cell heatmap');
+              console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
             }
           } finally { await browser.close(); }
