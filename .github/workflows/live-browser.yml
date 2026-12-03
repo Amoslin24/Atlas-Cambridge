@@ -121,6 +121,10 @@ jobs:
               assert((await page.getByTestId('learning-advice').innerText()).includes('语法与功能词'));
               assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
               await page.getByTestId('atlas-statement').waitFor();
+              const parentReport=await page.getByTestId('atlas-statement').innerText();
+              assert(!parentReport.includes('不代替 Cambridge'));
+              assert(!parentReport.includes('不能据此认定'));
+              assert(parentReport.includes('校内学习报告'));
               assert.equal(await page.getByTestId('report-radar').count(),1);
               assert((await page.getByTestId('report-radar').innerText()).includes('Part 5'));
               assert((await page.getByTestId('parent-feedback').innerText()).includes('语法与功能词'));
@@ -230,6 +234,11 @@ jobs:
               await page.getByTestId('student-radar').waitFor();
               assert((await page.getByTestId('student-radar').getAttribute('aria-label')).includes('Part 5 0%'));
               await page.locator('button.nav').filter({hasText:'设置'}).click();
+              await page.getByTestId('settings-basic').waitFor();
+              assert.equal(await page.getByTestId('settings-reference').count(),0);
+              assert.equal(await page.getByRole('button',{name:'清空工作区',exact:true}).count(),0);
+              await page.getByRole('button',{name:'高级设置 ›',exact:true}).click();
+              await page.getByTestId('settings-reference').locator('summary').click();
               await page.getByRole('heading',{name:'YLE 模拟盾牌参考区间'}).waitFor();
 
               // Roster reconciliation: update an existing ID without changing historical scores.
@@ -250,6 +259,7 @@ jobs:
               assert.deepEqual(afterRoster.exams,beforeRoster.exams);
               assert.deepEqual(afterRoster.records,beforeRoster.records);
               await page.locator('button.nav').filter({hasText:'设置'}).click();
+              await page.getByRole('button',{name:'高级设置 ›',exact:true}).click();
               page.once('dialog',d=>d.accept());
               await page.getByRole('button',{name:'恢复上次更新前的学生资料',exact:true}).click();
               const rolled=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
