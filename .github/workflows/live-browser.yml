@@ -78,6 +78,9 @@ jobs:
               assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
               assert((await page.getByTestId('official-summary').innerText()).includes('130 Scale · A2'));
               await page.getByRole('heading',{name:'全部考试历史'}).waitFor();
+              assert.equal(await page.getByTestId('advice-item').count(),1);
+              assert((await page.getByTestId('learning-advice').innerText()).includes('语法与功能词'));
+              assert((await page.getByTestId('learning-advice').innerText()).includes('独立复测'));
               await page.screenshot({path:'qa-screenshots/student-'+width+'.png',fullPage:true});
               await page.getByLabel('切换学生',{exact:true}).selectOption('QA-B');
               await page.getByTestId('student-radar').waitFor();
@@ -91,12 +94,14 @@ jobs:
               await page.getByLabel('历史考试场次',{exact:true}).selectOption('QA-READ');
               await page.getByRole('button',{name:'生成报告'}).click();
               await page.getByRole('heading',{name:'英语学习阶段报告'}).waitFor();
+              assert((await page.getByTestId('learning-advice').innerText()).includes('语法与功能词'));
               assert((await page.getByTestId('cambridge-conversion').allTextContents()).includes('≈ 130 Scale'));
               await page.locator('button.nav').filter({hasText:'班级'}).click();
               await page.getByLabel('SET',{exact:true}).selectOption('QA');
               await page.getByLabel('考试场次',{exact:true}).selectOption('QA-READ');
               await page.getByRole('heading',{name:'班级成绩热力图'}).waitFor();
               assert.equal(await page.getByTestId('heat-cell').count(),10);
+              assert.equal(await page.getByTestId('advice-item').count(),0,'Small cohort should not trigger a class-wide diagnosis');
               assert(await page.locator('[data-testid="heat-cell"].hm-0').count()>0);
               assert(await page.locator('[data-testid="heat-cell"].hm-na').count()>0);
               assert(await page.locator('[data-testid="heat-cell"].hm-4').count()>0);
