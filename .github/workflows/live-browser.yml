@@ -38,6 +38,7 @@ jobs:
           const roster = students.slice(0,2).map(({id,set,className})=>({id,set,className}));
           const exams = [
             {id:'QA-READ',name:'Reading only',date:'2026-12-03',level:'KET',kind:'practice',set:'QA',source:'',standard:false,speakingMax:null,roster},
+            {id:'QA-READ-PET',name:'Reading only',date:'2026-12-03',level:'PET',kind:'practice',set:'QA',source:'Synthetic PET paper',scope:['R'],standard:false,speakingMax:null,roster:[{id:'QA-D',set:'QA',className:'404'}]},
             {id:'QA-PREV',name:'Previous reading',date:'2026-10-03',level:'KET',kind:'practice',set:'QA-Previous',source:'',scope:['R'],standard:false,speakingMax:null,roster},
             {id:'QA-OFFICIAL',name:'Official result',date:'2026-05-20',level:'KET',kind:'official',set:'QA',source:'Official result',standard:false,speakingMax:null,roster},
             {id:'QA-YLE',name:'Movers mock reading',date:'2026-12-03',level:'Movers',kind:'practice',set:'QA-YLE',source:'Synthetic standard-format fixture',standard:true,speakingMax:null,roster:[{id:'QA-C',set:'QA-YLE',className:'403'}]}
@@ -45,6 +46,7 @@ jobs:
           const records = [
             {examId:'QA-READ',studentId:'QA-A',absent:false,scores:{R1:6,R2:7,R3:5,R4:6,R5:0}},
             {examId:'QA-READ',studentId:'QA-B',absent:false,scores:{R1:3,R2:2,R3:0,R4:1}},
+            {examId:'QA-READ-PET',studentId:'QA-D',absent:false,scores:{R1:5,R2:5,R3:5,R4:5,R5:6,R6:6}},
             {examId:'QA-PREV',studentId:'QA-A',absent:false,scores:{R1:3,R2:3,R3:0,R4:2,R5:3}},
             {examId:'QA-OFFICIAL',studentId:'QA-A',absent:false,scores:{R:123,W:128,L:130,S:139}},
             {examId:'QA-OFFICIAL',studentId:'QA-B',absent:true,scores:{}},
@@ -147,6 +149,18 @@ jobs:
               // New assessment: the scope is Reading, not an incomplete full exam.
               assert((await page.locator('.metrics').innerText()).includes('本场录入完成'));
               await page.locator('button.nav').filter({hasText:'测评'}).click();
+              // Assessment list shows one collapsed event across SETs and levels.
+              assert.equal(await page.getByTestId('assessment-event').count(),4);
+              assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
+              const readingEvent=page.getByTestId('assessment-event').filter({hasText:'Reading only'});
+              assert.equal(await readingEvent.count(),1);
+              await readingEvent.locator('.event-toggle').click();
+              assert.equal(await readingEvent.locator('tbody tr').count(),2);
+              assert((await readingEvent.innerText()).includes('KET'));
+              assert((await readingEvent.innerText()).includes('PET'));
+              await page.screenshot({path:'qa-screenshots/events-'+width+'.png',fullPage:true});
+              await readingEvent.locator('.event-toggle').click();
+              assert.equal(await page.getByTestId('assessment-event-detail').count(),0);
               await page.getByRole('button',{name:'＋ 新建测评'}).click();
               await page.getByLabel('考试名称',{exact:true}).fill('QA Reading workflow');
               await page.getByLabel('教学 SET',{exact:true}).selectOption('QA');
