@@ -339,6 +339,27 @@ jobs:
               assert.equal(afterPaper.exams.find(e=>e.id==='QA-READ').source,'Trainer 1 · Test 6');
               assert.deepEqual(afterPaper.records,beforePaper.records);
 
+
+              // Real-backup schema regression: missing current level must not discard historical marks.
+              const priorLegacy=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              const oldNoLevel={format:'cambridge-local',schemaVersion:1,data:{schemaVersion:1,workspaceId:'qa-legacy-no-level',students:[{id:'old-1',name:'测试丙 Fixture Gamma',externalStudentId:'000901',className:'Y0401',setName:'QA'},{id:'old-2',name:'测试丁 Fixture Delta',externalStudentId:'000902',className:'Y0402',setName:'QA'}],exams:[{id:'legacy-attempt:old-official-1',exam:'Movers',kind:'official',date:'2026-05-20',source:'Old roster file'},{id:'legacy-attempt:old-official-2',exam:'Movers',kind:'official',date:'2026-05-20',source:'Another roster file'},{id:'old-mid',exam:'A2',kind:'practice',date:'2026-11-03',source:''}],attempts:[{id:'old-official-1',studentId:'old-1',examId:'legacy-attempt:old-official-1',exam:'Movers',kind:'official',date:'2026-05-20',setAtExam:'Historical QA',classAtExam:'Y0301',scores:{readingWriting:3,listening:4,speaking:5}},{id:'old-official-2',studentId:'old-2',examId:'legacy-attempt:old-official-2',exam:'Movers',kind:'official',date:'2026-05-20',setAtExam:'Historical QA',classAtExam:'Y0302',scores:{readingWriting:4,listening:3,speaking:5}},{id:'old-mid-1',studentId:'old-1',examId:'old-mid',exam:'A2',kind:'practice',date:'2026-11-03',source:'',recordMeta:{category:'midterm'},setAtExam:'QA',classAtExam:'Y0401',scores:{r_p1:6,r_p2:7,r_p3:5,r_p4:6,r_p5:0}}]}};
+              await page.locator('button.nav').filter({hasText:'设置'}).click();
+              await page.locator('#backupFile').setInputFiles({name:'old-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(oldNoLevel))});
+              await page.getByTestId('migration-merge-preview').waitFor();
+              assert((await page.getByTestId('migration-preview').innerText()).includes('3/3'));
+              assert((await page.locator('.content').innerText()).includes('待完善学生资料'));
+              page.once('dialog',d=>d.accept());
+              await page.getByTestId('apply-migration').click();
+              const importedNoLevel=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(importedNoLevel.students.find(s=>s.id==='000901').level,'');
+              assert.equal(importedNoLevel.students.find(s=>s.id==='000902').schoolId,'000902');
+              assert.equal(importedNoLevel.records.length,priorLegacy.records.length+3);
+              const historicalSheets=importedNoLevel.exams.filter(e=>e.set==='Historical QA');
+              assert.equal(historicalSheets.length,1);
+              assert.equal(historicalSheets[0].roster.length,2);
+              assert(importedNoLevel.exams.some(e=>e.date==='2026-11-03'&&e.assessmentType==='Mid-Semester Test'));
+              await page.evaluate(raw=>previewLegacy(raw),oldNoLevel);
+              assert(await page.getByTestId('apply-migration').isDisabled());
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
