@@ -1508,9 +1508,9 @@ function liBuild(d,sid,level,kind,today){
   else if(active.some(x=>x.stale)||(!active.length&&latestIV?.stale)){state='verify';priority=0;reason='教学干预证据已变动或不完整，先核对原始记录。';}
   else if(active.length){state='follow-up';priority=active.some(x=>x.overdue)?5:10;reason=active.some(x=>x.overdue)?'已有干预任务逾期，优先跟进。':'已有干预任务，优先实施或独立复测，不重复创建。';}
   else if(kind==='official'){state='reference';priority=60;reason='正式分数只作同口径证据参考，不套用原始得分率阈值。';}
+  else if(evaluated&&!evaluated.stale&&evaluated.date>=last.date&&evaluated.delta!==null&&evaluated.qualified&&evaluated.delta<=0){state='re-diagnose';priority=15;reason='最近独立复测未观察到正向分数变化，结合实际作答重新诊断，不直接判定干预无效。';}
   else if(persistent&&known){state='intervene';priority=15;reason='最近最多三份已知不同来源任务中至少两次低于60%，且最新仍低于60%。';}
   else if(persistent){state='diagnose';priority=20;reason='重复出现低分，但部分任务来源未知；先核实是否独立新任务。';}
-  else if(evaluated&&!evaluated.stale&&evaluated.date>=last.date&&evaluated.delta!==null&&evaluated.qualified&&evaluated.delta<=0){state='re-diagnose';priority=20;reason='最近独立复测未观察到正向分数变化，结合实际作答重新诊断，不直接判定干预无效。';}
   else if(evaluated&&!evaluated.stale&&evaluated.date>=last.date&&evaluated.delta!==null&&evaluated.qualified&&evaluated.delta>0&&last.value>=LI_RULES.low){state='consolidate';priority=35;reason='复测观察到正向变化且当前已达教学提醒线，建议巩固并延时检索。';}
   else if(last.value<LI_RULES.low){state='diagnose';priority=25;reason='最近一次低于60%，先检查实际作答，单次低分不等于持续薄弱。';}
   else if(known&&recent.every(p=>p.value>=LI_RULES.high)){state='challenge';priority=40;reason='同口径独立任务多次达到80%教学挑战参考线，可试更高难度任务，不代表已具备升组资格。';}
