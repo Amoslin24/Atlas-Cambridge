@@ -458,6 +458,22 @@ jobs:
               assert.deepEqual(afterQuality.exams.map(e=>e.id),beforeQuality.exams.map(e=>e.id));
               assert(afterQuality.exams.some(e=>e.set==='Historical QA Corrected'&&e.roster.every(r=>r.set==='Historical QA Corrected')));
               assert.deepEqual(await page.evaluate(()=>readQualityBackup().data),beforeQuality);
+
+              // Growth evidence is read-only and never compares incompatible score structures.
+              const beforeGrowth=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.evaluate(()=>openStudentGrowth('QA-A'));
+              await page.getByTestId('growth-workspace').waitFor();
+              await page.getByTestId('growth-readiness').waitFor();
+              assert((await page.getByTestId('growth-workspace').innerText()).includes('同级别'));
+              await page.getByRole('button',{name:'SET 成长',exact:true}).click();
+              await page.getByTestId('growth-workspace').waitFor();
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeGrowth);
+              const growthChecks=await page.evaluate(()=>{
+                const e={id:'A',eventId:'A',date:'2026-11-01',level:'KET',kind:'practice',source:'Trainer 1 Test 1',roster:[{id:'S'}]},b={...e,id:'B',eventId:'B',date:'2026-11-08',source:'Trainer 1 Test 2'},c={...e,id:'C',eventId:'C',date:'2026-11-08'},d={students:[{id:'S'}],exams:[e,b,c],records:[{examId:'A',studentId:'S',scores:{R1:0}},{examId:'B',studentId:'S',scores:{R1:3,R2:7}},{examId:'C',studentId:'S',scores:{R1:3}}]};
+                const ev=growthEvidence(d,['S'],'KET','practice');
+                return{conflicts:ev.conflicts.length,zero:ev.points.some(x=>x.raw===0),ambiguousExcluded:!ev.points.some(x=>x.date===b.date&&x.field.id==='R1'),disjointRetained:ev.points.some(x=>x.date===b.date&&x.field.id==='R2')};
+              });
+              assert.deepEqual(growthChecks,{conflicts:1,zero:true,ambiguousExcluded:true,disjointRetained:true});
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
