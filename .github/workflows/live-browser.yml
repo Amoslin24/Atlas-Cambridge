@@ -76,6 +76,10 @@ jobs:
               assert.equal(await page.getByTestId('home-event').count(),4);
               const homeReading=page.getByTestId('home-event').filter({hasText:'2026.12.03 Mid-Semester Test'});
               assert.equal(await homeReading.count(),1);
+              await homeReading.getByRole('button',{name:'编辑',exact:true}).click();
+              await page.getByTestId('assessment-meta-edit').waitFor();
+              assert.equal(await page.getByLabel('编辑考试类型',{exact:true}).inputValue(),'Mid-Semester Test');
+              await page.getByRole('button',{name:'取消',exact:true}).click();
               await homeReading.getByRole('button',{name:'查看 →',exact:true}).click();
               const homeExpanded=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Mid-Semester Test'});
               assert.equal(await homeExpanded.locator('tbody tr').count(),2);
@@ -360,6 +364,24 @@ jobs:
               assert(importedNoLevel.exams.some(e=>e.date==='2026-11-03'&&e.assessmentType==='Mid-Semester Test'));
               await page.evaluate(raw=>previewLegacy(raw),oldNoLevel);
               assert(await page.getByTestId('apply-migration').isDisabled());
+              // Edit event metadata in the UI without touching existing scores or student placement.
+              const beforeMeta=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.evaluate(()=>openAssessmentEvent(examEventKey(exam('QA-READ'))));
+              const targetEvent=page.getByTestId('assessment-event').filter({hasText:'2026.12.03 Mid-Semester Test'});
+              await targetEvent.locator('.event-summary').getByRole('button',{name:'编辑',exact:true}).click();
+              await page.getByTestId('assessment-meta-edit').waitFor();
+              assert.equal(await page.getByTestId('assessment-meta-sheet').count(),2);
+              await page.getByLabel('编辑考试类型',{exact:true}).selectOption('Mock Test');
+              await page.getByLabel('统一考试日期',{exact:true}).fill('2026-12-02');
+              await page.getByLabel('考试时 SET 1',{exact:true}).fill('QA-Corrected');
+              await page.getByLabel('试卷来源 1',{exact:true}).fill('Trainer 1 · Test 6');
+              assert(await page.getByLabel('考试级别 1',{exact:true}).isDisabled());
+              await page.getByTestId('save-assessment-meta').click();
+              const afterMeta=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(afterMeta.exams.find(e=>e.id==='QA-READ').assessmentType,'Mock Test');
+              assert.equal(afterMeta.exams.find(e=>e.id==='QA-READ').date,'2026-12-02');
+              assert.deepEqual(afterMeta.records,beforeMeta.records);
+              assert.deepEqual(afterMeta.students,beforeMeta.students);
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
