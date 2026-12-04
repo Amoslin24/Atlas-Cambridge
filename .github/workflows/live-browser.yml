@@ -435,6 +435,29 @@ jobs:
               assert.equal(savedWorkbook.record.scores.R1,0);
               assert.deepEqual(savedWorkbook.scope,['R']);
 
+
+              // Quality audit is read-only. Historical SET cleanup preserves marks and current placement.
+              const beforeQuality=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.locator('button.nav').filter({hasText:'设置'}).click();
+              await page.getByRole('button',{name:'打开质量中心',exact:true}).click();
+              await page.getByTestId('quality-center').waitFor();
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeQuality);
+              await page.getByRole('button',{name:'统一 SET 名称',exact:true}).click();
+              await page.getByTestId('quality-set-editor').waitFor();
+              await page.getByLabel('原 SET',{exact:true}).selectOption('Historical QA');
+              await page.getByLabel('新 SET 名称',{exact:true}).fill('Historical QA Corrected');
+              await page.getByRole('button',{name:'预览影响范围',exact:true}).click();
+              await page.getByTestId('quality-set-preview').waitFor();
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeQuality);
+              page.once('dialog',d=>d.accept());
+              await page.getByTestId('save-quality-set').click();
+              await page.getByTestId('quality-center').waitFor();
+              const afterQuality=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.deepEqual(afterQuality.records,beforeQuality.records);
+              assert.deepEqual(afterQuality.students,beforeQuality.students);
+              assert.deepEqual(afterQuality.exams.map(e=>e.id),beforeQuality.exams.map(e=>e.id));
+              assert(afterQuality.exams.some(e=>e.set==='Historical QA Corrected'&&e.roster.every(r=>r.set==='Historical QA Corrected')));
+              assert.deepEqual(await page.evaluate(()=>readQualityBackup().data),beforeQuality);
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
