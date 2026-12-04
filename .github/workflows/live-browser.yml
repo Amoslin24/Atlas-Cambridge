@@ -474,6 +474,41 @@ jobs:
                 return{conflicts:ev.conflicts.length,zero:ev.points.some(x=>x.raw===0),ambiguousExcluded:!ev.points.some(x=>x.date===b.date&&x.field.id==='R1'),disjointRetained:ev.points.some(x=>x.date===b.date&&x.field.id==='R2')};
               });
               assert.deepEqual(growthChecks,{conflicts:1,zero:true,ambiguousExcluded:true,disjointRetained:true});
+
+              // Intervention loop: real UI, local synthetic evidence only.
+              const ivFixture=await page.evaluate(()=>{
+                const sid='QA-A',st=student(sid),day=ivDay(),eid='QA-IV-BASE',rid='QA-IV-RETEST';
+                const base={id:eid,eventId:eid,name:'Mock Test',assessmentType:'Mock Test',date:ivDateAdd(day,-10),set:st.set,level:'KET',kind:'practice',source:'QA intervention paper A',scope:['R'],roster:[{id:sid,set:st.set,className:st.className}]};
+                const retest={...base,id:rid,eventId:rid,date:ivDateAdd(day,-2),source:'QA intervention paper B'};
+                const next={...db,exams:[...db.exams,base,retest],records:[...db.records,{examId:eid,studentId:sid,absent:false,scores:{R1:0}},{examId:rid,studentId:sid,absent:false,scores:{R1:3}}]};
+                if(!commit(next))throw Error('Cannot seed intervention fixture');
+                ivNew(eid,'R1',sid);
+                return {eid,rid,day,delivered:ivDateAdd(day,-4),due:ivDateAdd(day,-1),records:db.records};
+              });
+              await page.getByTestId('intervention-editor').waitFor();
+              await page.getByLabel('实际诊断证据',{exact:true}).fill('Student missed an essential condition.');
+              await page.getByLabel('针对性练习行动',{exact:true}).fill('Practise new notices and explain conditions.');
+              await page.getByLabel('独立复测方式',{exact:true}).fill('Complete a new notice independently.');
+              await page.getByLabel('计划复测日期',{exact:true}).fill(ivFixture.due);
+              await page.getByRole('button',{name:'保存计划',exact:true}).click();
+              await page.getByTestId('intervention-workspace').waitFor();
+              await page.getByRole('button',{name:'继续跟进',exact:true}).first().click();
+              await page.getByLabel('实际实施日期',{exact:true}).fill(ivFixture.delivered);
+              await page.getByLabel('实施证据',{exact:true}).fill('Student explained conditions independently.');
+              await page.getByTestId('iv-delivered').click();
+              await page.getByRole('button',{name:'继续跟进',exact:true}).first().click();
+              await page.getByLabel('复测场次',{exact:true}).selectOption(ivFixture.rid);
+              await page.getByTestId('intervention-comparison').waitFor();
+              assert((await page.getByTestId('intervention-comparison').innerText()).includes('+50 pp'));
+              await page.getByLabel('已确认是学生独立完成的新任务，非原题复做，且测评条件可作为教学比较。').check();
+              await page.getByLabel('教师评估观察',{exact:true}).fill('Independent transfer observed; continue retrieval.');
+              await page.getByLabel('评估后行动',{exact:true}).selectOption('consolidate');
+              await page.getByTestId('iv-evaluate').click();
+              await page.getByTestId('intervention-workspace').waitFor();
+              const ivSaved=await page.evaluate(()=>({note:ivNotes().find(n=>n.examId==='QA-IV-BASE'),records:db.records}));
+              assert.equal(ivSaved.note.intervention.status,'evaluated');
+              assert.equal(ivSaved.note.intervention.result.delta,50);
+              assert.deepEqual(ivSaved.records,ivFixture.records);
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
