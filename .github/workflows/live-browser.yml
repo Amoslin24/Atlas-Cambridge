@@ -382,6 +382,24 @@ jobs:
               assert.equal(afterMeta.exams.find(e=>e.id==='QA-READ').date,'2026-12-02');
               assert.deepEqual(afterMeta.records,beforeMeta.records);
               assert.deepEqual(afterMeta.students,beforeMeta.students);
+              // Current recommended levels can be updated without changing historical scores.
+              const beforeLevels=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.locator('button.nav').filter({hasText:'学生'}).click();
+              await page.getByRole('button',{name:'批量确认 Level →',exact:true}).click();
+              await page.getByTestId('level-workspace').waitFor();
+              await page.getByRole('button',{name:'全选当前筛选',exact:true}).click();
+              await page.getByRole('button',{name:'参考最近考试暂填',exact:true}).click();
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeLevels);
+              await page.getByLabel('推荐级别 测试丙 Fixture Gamma',{exact:true}).selectOption('KET');
+              await page.getByTestId('save-levels').isEnabled().then(v=>assert(v));
+              page.once('dialog',d=>d.accept());
+              await page.getByTestId('save-levels').click();
+              const afterLevels=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              assert.equal(afterLevels.students.find(s=>s.schoolId==='000901').level,'KET');
+              assert.equal(afterLevels.students.find(s=>s.schoolId==='000902').level,'Movers');
+              assert.deepEqual(afterLevels.records,beforeLevels.records);
+              assert.deepEqual(afterLevels.exams,beforeLevels.exams);
+
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
