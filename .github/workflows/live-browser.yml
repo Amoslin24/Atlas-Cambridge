@@ -400,6 +400,41 @@ jobs:
               assert.deepEqual(afterLevels.records,beforeLevels.records);
               assert.deepEqual(afterLevels.exams,beforeLevels.exams);
 
+              // Smart SET creation and actual multi-sheet Excel download/read/upload.
+              await page.locator('button.nav').filter({hasText:'测评'}).click();
+              await page.getByRole('button',{name:'＋ 按 SET 创建测评',exact:true}).click();
+              await page.getByTestId('smart-create').waitFor();
+              await page.getByLabel('智能教学 SET',{exact:true}).selectOption('QA');
+              await page.getByLabel('测评日期',{exact:true}).fill('2026-12-01');
+              await page.getByLabel('智能考试类型',{exact:true}).selectOption('Baseline Test');
+              assert(await page.getByTestId('smart-group').count()>0);
+              // Use explicit temporary level choices in the test fixture.
+              await page.evaluate(()=>{for(const s of db.students.filter(s=>s.set===smartCreate.set))if(!levels.includes(s.level))smartCreate.overrides[s.id]='KET';render();});
+              await page.getByTestId('save-smart-create').click();
+              const newEvent=page.getByTestId('assessment-event').filter({hasText:'2026.12.01 Baseline Test'});
+              await newEvent.getByTestId('assessment-event-detail').waitFor();
+              const testWorkbook=await page.evaluate(()=>{
+                let e=db.exams.find(e=>e.date==='2026-12-01'&&e.assessmentType==='Baseline Test'&&e.level==='KET');
+                if(!e)throw Error('Missing KET group');
+                let entries=fullWorkbookEntries(e,workbookRows(e)),xml=entries['xl/worksheets/sheet1.xml'];
+                let cell='<c r="B2" s="2" t="inlineStr"><is><t xml:space="preserve"></t></is></c>';
+                if(!xml.includes(cell))throw Error('Missing score cell');
+                entries['xl/worksheets/sheet1.xml']=xml.replace(cell,'<c r="B2" s="2"><v>0</v></c>');
+                return{id:e.id,studentId:e.roster[0].id,bytes:[...zipStore(entries)]};
+              });
+              const workbookTabs=await page.evaluate(async data=>await readXlsx(new File([new Uint8Array(data)],'full.xlsx'),true),testWorkbook.bytes);
+              assert.deepEqual(workbookTabs.map(t=>t.name),['Reading','Listening','Writing','Speaking']);
+              const [allDownload]=await Promise.all([page.waitForEvent('download'),newEvent.getByRole('button',{name:'下载全部模板 ZIP',exact:true}).click()]);
+              assert(allDownload.suggestedFilename().endsWith('.zip'));
+              await page.evaluate(id=>openWorkbookImport(id),testWorkbook.id);
+              await page.locator('#full-workbook-file').setInputFiles({name:'filled.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(testWorkbook.bytes)});
+              await page.getByTestId('full-workbook-preview').waitFor();
+              assert((await page.getByTestId('full-workbook-preview').innerText()).includes('异常 0 项'));
+              await page.getByRole('button',{name:'确认保存成绩',exact:true}).click();
+              const savedWorkbook=await page.evaluate(({id,studentId})=>({record:record(exam(id),studentId),scope:exam(id).scope}),testWorkbook);
+              assert.equal(savedWorkbook.record.scores.R1,0);
+              assert.deepEqual(savedWorkbook.scope,['R']);
+
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
