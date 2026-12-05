@@ -388,7 +388,7 @@ jobs:
               await page.getByRole('button',{name:'批量确认 Level →',exact:true}).click();
               await page.getByTestId('level-workspace').waitFor();
               await page.getByRole('button',{name:'全选当前筛选',exact:true}).click();
-              await page.getByRole('button',{name:'参考最近考试暂填',exact:true}).click();
+              await page.getByRole('button',{name:'按正式成绩暂填所选',exact:true}).click();
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeLevels);
               await page.getByLabel('推荐级别 测试丙 Fixture Gamma',{exact:true}).selectOption('KET');
               await page.getByTestId('save-levels').isEnabled().then(v=>assert(v));
@@ -396,7 +396,7 @@ jobs:
               await page.getByTestId('save-levels').click();
               const afterLevels=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
               assert.equal(afterLevels.students.find(s=>s.schoolId==='000901').level,'KET');
-              assert.equal(afterLevels.students.find(s=>s.schoolId==='000902').level,'Movers');
+              assert.equal(afterLevels.students.find(s=>s.schoolId==='000902').level,'Flyers');
               assert.deepEqual(afterLevels.records,beforeLevels.records);
               assert.deepEqual(afterLevels.exams,beforeLevels.exams);
 
@@ -474,6 +474,18 @@ jobs:
                 return{conflicts:ev.conflicts.length,zero:ev.points.some(x=>x.raw===0),ambiguousExcluded:!ev.points.some(x=>x.date===b.date&&x.field.id==='R1'),disjointRetained:ev.points.some(x=>x.date===b.date&&x.field.id==='R2')};
               });
               assert.deepEqual(growthChecks,{conflicts:1,zero:true,ambiguousExcluded:true,disjointRetained:true});
+
+              // Learning Intelligence reads actual history, even if recommended level differs.
+              const beforeLI=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.evaluate(()=>liOpen('000902'));
+              await page.getByTestId('learning-intelligence').waitFor();
+              assert.equal(await page.getByLabel('教学决策考试级别',{exact:true}).inputValue(),'Movers');
+              assert.equal(await page.getByLabel('教学决策成绩类型',{exact:true}).inputValue(),'official');
+              assert.equal(await page.getByTestId('li-evidence').count(),3);
+              await page.evaluate(()=>liOpen('QA-A'));
+              await page.getByTestId('learning-intelligence').waitFor();
+              assert(await page.getByTestId('li-evidence').count()>0);
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeLI);
 
               // Intervention loop: real UI, local synthetic evidence only.
               const ivFixture=await page.evaluate(()=>{
