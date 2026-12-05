@@ -494,6 +494,25 @@ jobs:
               assert((await page.getByTestId('student-learning-profile').innerText()).includes('最近练习'));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeLI);
 
+              // Class priorities: select a real synthetic assessment sheet; analysis never writes scores.
+              const beforeCP=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.evaluate(()=>cpOpen('QA','QA-READ'));
+              await page.getByTestId('class-teaching-priorities').waitFor();
+              await page.getByTestId('cp-summary').waitFor();
+              assert.equal(await page.getByLabel('教学重点测评表',{exact:true}).inputValue(),'QA-READ');
+              assert((await page.getByTestId('cp-summary').innerText()).includes('本表覆盖'));
+              assert(await page.getByTestId('cp-student-group').count()>0);
+              assert.equal(await page.getByTestId('cp-priority').count(),0);
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeCP);
+              const cpChecks=await page.evaluate(()=>{
+                const ids=Array.from({length:7},(_,i)=>'CP-'+i),students=ids.map((id,i)=>({id,set:'CP',...(i===6?{archivedAt:'2026-11-30'}:{})}));
+                const e={id:'CP-E',eventId:'CP-E',date:'2026-11-01',level:'PET',kind:'practice',source:'Fixture CP paper',scope:['R'],roster:ids.map(id=>({id}))};
+                const d={students,exams:[e],records:ids.map((id,i)=>({examId:e.id,studentId:id,absent:i===5,scores:i===5?{}:{R1:i<3?2:5}})),notes:[]};
+                const before=JSON.stringify(d),p=cpBuild(d,'CP',e.id,'2026-12-05'),r=p.rows.find(x=>x.field.id==='R1'),t=cpTeaching(r);
+                return {members:p.members.length,n:r.n,common:r.common,low:r.low.length,absent:p.absent,challenge:r.high.length,distinct:t.espresso!==t.ristretto,unchanged:JSON.stringify(d)===before};
+              });
+              assert.deepEqual(cpChecks,{members:6,n:5,common:true,low:3,absent:1,challenge:2,distinct:true,unchanged:true});
+
               // Intervention loop: real UI, local synthetic evidence only.
               const ivFixture=await page.evaluate(()=>{
                 const sid='QA-A',st=student(sid),day=ivDay(),eid='QA-IV-BASE',rid='QA-IV-RETEST';
