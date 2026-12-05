@@ -520,6 +520,27 @@ jobs:
               });
               assert.deepEqual(cpChecks,{members:6,n:5,common:true,low:3,absent:1,challenge:2,distinct:true,unchanged:true});
 
+              // SET readiness: a teacher chooses a target, never changes placement or scores.
+              const beforeSR=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              await page.evaluate(()=>srOpen('QA'));
+              await page.getByTestId('set-readiness').waitFor();
+              assert.equal(await page.getByLabel('试学目标级别',{exact:true}).inputValue(),'');
+              await page.getByLabel('试学目标级别',{exact:true}).selectOption('PET');
+              await page.getByLabel('试学目标技能',{exact:true}).selectOption('R');
+              assert(await page.getByTestId('sr-student').count()>0);
+              assert((await page.getByTestId('sr-summary').innerText()).includes('仅所选技能'));
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeSR);
+              const srChecks=await page.evaluate(()=>{
+                const sid='SR-A',a={id:'SR1',eventId:'SR1',date:'2026-10-15',level:'PET',kind:'practice',source:'Trainer Test 1',scope:['R'],roster:[{id:sid}]},b={...a,id:'SR2',eventId:'SR2',date:'2026-11-02',source:'Trainer Test 2'};
+                const scores=Object.fromEntries(fields(a).filter(f=>f.skill==='R').map(f=>[f.id,f.max]));
+                const d={students:[{id:sid,set:'SR',level:'FCE'},{id:'SR-ARCH',set:'SR',archivedAt:'2026-11-01'}],exams:[a,b],records:[{examId:a.id,studentId:sid,scores},{examId:b.id,studentId:sid,scores}],notes:[]};
+                const before=JSON.stringify(d),rows=srBuild(d,'SR','PET','practice','R','2026-12-05');
+                const repeated={...d,exams:[a,{...b,source:a.source}]};
+                const partial={...d,records:[d.records[0],{...d.records[1],scores:{R1:5}}]};
+                return {n:rows.length,state:rows[0].state,repeat:srBuild(repeated,'SR','PET','practice','R','2026-12-05')[0].state,partial:srBuild(partial,'SR','PET','practice','R','2026-12-05')[0].state,unchanged:JSON.stringify(d)===before};
+              });
+              assert.deepEqual(srChecks,{n:1,state:'trial',repeat:'collect',partial:'collect',unchanged:true});
+
               // Intervention loop: real UI, local synthetic evidence only.
               const ivFixture=await page.evaluate(()=>{
                 const sid='QA-A',st=student(sid),day=ivDay(),eid='QA-IV-BASE',rid='QA-IV-RETEST';
