@@ -524,9 +524,11 @@ jobs:
               const beforeSR=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
               await page.evaluate(()=>srOpen('QA'));
               await page.getByTestId('set-readiness').waitFor();
-              assert.equal(await page.getByLabel('试学目标级别',{exact:true}).inputValue(),'');
-              await page.getByLabel('试学目标级别',{exact:true}).selectOption('PET');
-              await page.getByLabel('试学目标技能',{exact:true}).selectOption('R');
+              assert((await page.getByTestId('set-readiness').innerText()).includes('目标考试级别'));
+              assert(!(await page.getByTestId('set-readiness').innerText()).includes('试学'));
+              assert.equal(await page.getByLabel('分组参考目标级别',{exact:true}).inputValue(),'');
+              await page.getByLabel('分组参考目标级别',{exact:true}).selectOption('PET');
+              await page.getByLabel('分组参考分析技能',{exact:true}).selectOption('R');
               assert(await page.getByTestId('sr-student').count()>0);
               assert((await page.getByTestId('sr-summary').innerText()).includes('仅所选技能'));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeSR);
