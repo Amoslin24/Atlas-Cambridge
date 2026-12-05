@@ -502,6 +502,9 @@ jobs:
               await page.getByTestId('cp-distribution').waitFor();
               assert((await page.getByTestId('cp-distribution').innerText()).includes('不是班级平均分'));
               assert(await page.getByTestId('cp-distribution-row').count()>0);
+              const cpLabels=await page.getByTestId('cp-low-share').allTextContents();
+              assert(cpLabels.length>0);
+              assert(cpLabels.every(x=>x.includes('低于60%的学生占比：')||x.includes('不计算低分学生占比')));
               assert((await page.getByTestId('cp-distribution').innerText()).includes('得分低于60%'));
               assert.equal(await page.getByLabel('教学重点测评表',{exact:true}).inputValue(),'QA-READ');
               assert((await page.getByTestId('cp-summary').innerText()).includes('本表覆盖'));
