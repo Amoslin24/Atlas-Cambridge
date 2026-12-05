@@ -524,11 +524,14 @@ jobs:
               const beforeSR=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
               await page.evaluate(()=>srOpen('QA'));
               await page.getByTestId('set-readiness').waitFor();
-              assert((await page.getByTestId('set-readiness').innerText()).includes('目标考试级别'));
+              assert((await page.getByTestId('set-readiness').innerText()).includes('当前分析级别'));
+              assert(!(await page.getByTestId('set-readiness').innerText()).includes('调整分组'));
               assert(!(await page.getByTestId('set-readiness').innerText()).includes('试学'));
-              assert.equal(await page.getByLabel('分组参考目标级别',{exact:true}).inputValue(),'');
-              await page.getByLabel('分组参考目标级别',{exact:true}).selectOption('PET');
-              await page.getByLabel('分组参考分析技能',{exact:true}).selectOption('R');
+              assert.equal(await page.getByLabel('进阶挑战当前级别',{exact:true}).inputValue(),'');
+              await page.getByLabel('进阶挑战当前级别',{exact:true}).selectOption('PET');
+              await page.getByLabel('进阶挑战分析技能',{exact:true}).selectOption('R');
+              assert((await page.getByTestId('sr-summary').innerText()).includes('下一挑战级别：FCE'));
+              assert((await page.getByTestId('sr-summary').innerText()).includes('建议挑战 FCE'));
               assert(await page.getByTestId('sr-student').count()>0);
               assert((await page.getByTestId('sr-summary').innerText()).includes('仅所选技能'));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeSR);
@@ -539,9 +542,9 @@ jobs:
                 const before=JSON.stringify(d),rows=srBuild(d,'SR','PET','practice','R','2026-12-05');
                 const repeated={...d,exams:[a,{...b,source:a.source}]};
                 const partial={...d,records:[d.records[0],{...d.records[1],scores:{R1:5}}]};
-                return {n:rows.length,state:rows[0].state,repeat:srBuild(repeated,'SR','PET','practice','R','2026-12-05')[0].state,partial:srBuild(partial,'SR','PET','practice','R','2026-12-05')[0].state,unchanged:JSON.stringify(d)===before};
+                return {n:rows.length,state:rows[0].state,next:rows[0].next,target:rows[0].target,repeat:srBuild(repeated,'SR','PET','practice','R','2026-12-05')[0].state,partial:srBuild(partial,'SR','PET','practice','R','2026-12-05')[0].state,unchanged:JSON.stringify(d)===before};
               });
-              assert.deepEqual(srChecks,{n:1,state:'trial',repeat:'collect',partial:'collect',unchanged:true});
+              assert.deepEqual(srChecks,{n:1,state:'trial',next:'FCE',target:'FCE Reading',repeat:'collect',partial:'collect',unchanged:true});
 
               // Intervention loop: real UI, local synthetic evidence only.
               const ivFixture=await page.evaluate(()=>{
