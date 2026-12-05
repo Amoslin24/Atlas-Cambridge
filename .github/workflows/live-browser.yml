@@ -482,9 +482,16 @@ jobs:
               assert.equal(await page.getByLabel('教学决策考试级别',{exact:true}).inputValue(),'Movers');
               assert.equal(await page.getByLabel('教学决策成绩类型',{exact:true}).inputValue(),'official');
               assert.equal(await page.getByTestId('li-evidence').count(),3);
+              await page.getByTestId('student-learning-profile').waitFor();
+              await page.getByTestId('lp-official').waitFor();
+              assert((await page.getByTestId('lp-official').innerText()).includes('Flyers'));
+              assert.equal(await page.getByTestId('lp-priority').count(),0);
               await page.evaluate(()=>liOpen('QA-A'));
               await page.getByTestId('learning-intelligence').waitFor();
               assert(await page.getByTestId('li-evidence').count()>0);
+              await page.getByTestId('student-learning-profile').waitFor();
+              assert(await page.getByTestId('lp-priority').count()<=3);
+              assert((await page.getByTestId('student-learning-profile').innerText()).includes('最近练习'));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),beforeLI);
 
               // Intervention loop: real UI, local synthetic evidence only.
