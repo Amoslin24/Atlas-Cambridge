@@ -499,6 +499,10 @@ jobs:
               await page.evaluate(()=>cpOpen('QA','QA-READ'));
               await page.getByTestId('class-teaching-priorities').waitFor();
               await page.getByTestId('cp-summary').waitFor();
+              await page.getByTestId('cp-distribution').waitFor();
+              assert((await page.getByTestId('cp-distribution').innerText()).includes('不是班级平均分'));
+              assert(await page.getByTestId('cp-distribution-row').count()>0);
+              assert((await page.getByTestId('cp-distribution').innerText()).includes('得分低于60%'));
               assert.equal(await page.getByLabel('教学重点测评表',{exact:true}).inputValue(),'QA-READ');
               assert((await page.getByTestId('cp-summary').innerText()).includes('本表覆盖'));
               assert(await page.getByTestId('cp-student-group').count()>0);
