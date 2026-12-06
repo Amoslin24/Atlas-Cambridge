@@ -22,3 +22,11 @@ Functional parity, data preservation and readability take priority over the stre
 - 32 exact output comparisons passed using a minimal DOM stub, including pending levels, archived students, no-exam profiles, recovery snapshots, and teaching pages.
 - Round 1 isolated Chromium regression passed (47590322519). Round 2 application regression [{"id":47622706517,"status":"completed","conclusion":"success"}]. Expanded browser parity workflow (18 routes at each viewport) [{"id":47622825582,"status":"in_progress","conclusion":null}].
 - Production main remains unchanged. No scoring, persistence or migration semantics deliberately changed; known native-merge notes issue remains a separate repair item.
+
+## Round 3 — unified evidence query scope
+
+- Source: 391414 → 394465 characters (added 3051 for indexing and scope lifecycle); cumulative reduction 10.21%.
+- Shared lazy student/exam/record/roster indexes, scoped to synchronous render or analysis. One multi-stream evidence traversal replaces 18 availability queries; existing point, conflict, raw-score and official recommendation semantics preserved on tested inputs. No long-lived derived cache or persistence/schema change.
+- 246 JSON/HTML equality checks against Classic, including missing data, archive, official grades, zero, same-day conflict and in-place mutation between scopes.
+- Synthetic benchmark: 240 students, 96 exams, 2,880 records; median of three batches, JavaScript runtime (not browser/UI timing). Classic → Essence: group availability 14.8 → 6.6 ms; student profile 5.7 → 1.05 ms; class priorities 2.4 → 2.2 ms; 30-student progression 168 → 14.33 ms. Outputs equal for all four benchmarks. These timings are environment-dependent, not production measurements.
+- Round 2 expanded Chromium route parity passed (47622825582). Round 3 isolated browser and calculation parity status: [{"sha":"83f53f9cee489f40a68c257758ebf1b118f0ef79","runs":[{"id":47623914241,"status":"completed","conclusion":"success"}]},{"sha":"6bbf3de12c4f68e5d6214e16b40ee8787f7b5015","runs":[{"id":47624028815,"status":"in_progress","conclusion":null}]}]. Production unchanged; native backup notes merge remains a separate known defect.
