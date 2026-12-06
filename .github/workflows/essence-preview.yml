@@ -22,8 +22,8 @@ jobs:
       - name: Serve pinned Classic and published preview
         run: |
           mkdir -p qa-site/essence
-          git show 96a7a4cb7b946e067eb4b29e2c33191ff668f095:index.html > qa-site/index.html
-          git show 96a7a4cb7b946e067eb4b29e2c33191ff668f095:essence/index.html > qa-site/essence/index.html
+          git show 0e208bbffe7834198ce52b2de9561d37002bbf59:index.html > qa-site/index.html
+          git show 0e208bbffe7834198ce52b2de9561d37002bbf59:essence/index.html > qa-site/essence/index.html
           python3 -m http.server 8765 --bind 127.0.0.1 --directory qa-site > /tmp/essence-preview.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
       - name: Prove same-origin storage isolation and preview operation
@@ -44,7 +44,7 @@ jobs:
               await page.evaluate(keys=>{for(const k of keys)localStorage.setItem(k,'CLASSIC-SENTINEL:'+k)},keys);
               await page.goto(base+'essence/');
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
-              assert.equal(await page.title(),'Atlas Essence · Round 4 · Experimental Preview');
+              assert.equal(await page.title(),'Atlas Essence · Round 5 · Experimental Preview');
               assert.equal(await page.evaluate(()=>db.demo),true);
               assert.equal(await page.evaluate(()=>loadError),'');
               assert.equal(await page.evaluate(()=>save()),true);
