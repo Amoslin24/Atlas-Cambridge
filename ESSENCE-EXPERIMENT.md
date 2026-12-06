@@ -45,3 +45,10 @@ Functional parity, data preservation and readability take priority over the stre
 - An interactive public preview must use a separate origin or a fully verified independent storage namespace, including all recovery and backup keys. Start with synthetic records only; no automatic import, migration, or writes to Classic. Verify reload, backup/restore and both mobile and desktop before advertising a preview URL.
 - Next architecture target: declarative route and feature registry, with explicit access to state, reusable view contracts and unchanged scoring semantics. Compare generated output and saved data against the immutable Classic baseline before counting any code reduction.
 - No experimental Pages URL is verified yet. Do not present the Classic URL as the experiment; keep production main unchanged.
+
+## Round 5 — declarative navigation registry
+
+- Source: 394037 → 394329 characters (+292); cumulative reduction from Classic: 10.25%. This round improves structure rather than source size.
+- One `ROUTES` declaration now owns six main routes, 20 specialized views, view guards, settings navigation reset and assessment post-render hook. The previous navigation table, four subroute dispatchers, `go` wrapper and `render` wrapper are removed. Existing page functions, storage schema, scoring and evidence calculations remain unchanged.
+- Two inline scripts passed JavaScript syntax checks. Full Classic parity/browser regression for application commit `71c495bb6287c7d94fb2cecc861128492a8fda30`: https://github.com/Amoslin24/Atlas-Cambridge/actions/runs/47642321297 (pending at the time of this record). Do not promote R5 preview until it passes.
+- Round 4 preview was added at `essence/index.html` on main without changing Classic `index.html`. All nine storage keys have independent preview prefixes. The synthetic same-origin storage sentinel/browser test passed at 390 and 1280 pixels: https://github.com/Amoslin24/Atlas-Cambridge/actions/runs/47641595496 . Live Pages delivery has not been independently verified; use synthetic data only.
