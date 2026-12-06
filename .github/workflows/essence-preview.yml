@@ -1,0 +1,71 @@
+name: Essence preview storage isolation
+on:
+  push:
+    branches: [atlas-essence-experiment]
+    paths: [.github/workflows/essence-preview.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Serve pinned Classic and published preview
+        run: |
+          mkdir -p qa-site/essence
+          git show 96a7a4cb7b946e067eb4b29e2c33191ff668f095:index.html > qa-site/index.html
+          git show 96a7a4cb7b946e067eb4b29e2c33191ff668f095:essence/index.html > qa-site/essence/index.html
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory qa-site > /tmp/essence-preview.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+      - name: Prove same-origin storage isolation and preview operation
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch();
+          const keys=['cambridge-atlas-v1','cambridge-atlas-draft-v1','cambridge-atlas-roster-rollback-v1','cambridge-atlas-migration-recovery-v1','cambridge-atlas-before-replace-v1','cambridge-atlas-import-receipt-v1','cambridge-atlas-quality-recovery-v1','cambridge-atlas-student-lifecycle-backup-v1','cambridge-local-v1'];
+          const prefix='amoslin24-essence-preview:';
+          try {
+            for(const width of [390,1280]){
+              const context=await browser.newContext({viewport:{width,height:900}});
+              const page=await context.newPage(), errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              const base='http://127.0.0.1:8765/';
+              await page.goto(base);
+              await page.evaluate(keys=>{for(const k of keys)localStorage.setItem(k,'CLASSIC-SENTINEL:'+k)},keys);
+              await page.goto(base+'essence/');
+              await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
+              assert.equal(await page.title(),'Atlas Essence · Round 4 · Experimental Preview');
+              assert.equal(await page.evaluate(()=>db.demo),true);
+              assert.equal(await page.evaluate(()=>loadError),'');
+              assert.equal(await page.evaluate(()=>save()),true);
+              await page.reload();
+              await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
+              assert.equal(await page.evaluate(()=>db.demo),true);
+              assert.equal(await page.evaluate(()=>loadError),'');
+              const state=await page.evaluate(({keys,prefix})=>({
+                classic:keys.map(k=>localStorage.getItem(k)),
+                preview:JSON.parse(localStorage.getItem(prefix+keys[0])),
+                declared:[KEY,DRAFT,ROSTER_SNAPSHOT,MIGRATION_SNAPSHOT,REPLACE_SNAPSHOT,IMPORT_RECEIPT,QUALITY_BACKUP,STUDENT_LIFECYCLE_BACKUP]
+              }),{keys,prefix});
+              assert.deepEqual(state.classic,keys.map(k=>'CLASSIC-SENTINEL:'+k));
+              assert.equal(state.preview.demo,true);
+              assert.deepEqual(state.declared,keys.slice(0,8).map(k=>prefix+k));
+              await page.evaluate(()=>{go('students')});
+              await page.getByRole('heading',{name:'学生档案',exact:true}).waitFor();
+              await page.evaluate(()=>go('settings'));
+              await page.getByRole('heading',{name:'设置',exact:true}).waitFor();
+              assert.deepEqual(errors,[]);
+              await context.close();
+            }
+          } finally {await browser.close()}
+          JS
