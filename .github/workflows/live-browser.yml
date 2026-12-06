@@ -683,7 +683,7 @@ jobs:
               assert((await page.getByTestId('cohort-group').innerText()).includes('当前仅查看所选分表'));
               await page.getByLabel('原始计分表',{exact:true}).selectOption('');
               page.once('dialog',d=>d.accept());
-              await page.getByRole('button',{name:'核实为同场同卷',exact:true}).click();
+              await page.getByRole('button',{name:'仅核实同卷',exact:true}).click();
               assert((await page.locator('.metrics').innerText()).includes('5 名学生纳入平均'));
               await page.getByRole('button',{name:'学生明细',exact:true}).click();
               assert.equal(await page.getByTestId('heat-cell').count(),25);
@@ -710,7 +710,24 @@ jobs:
               assert((await page.locator('.metrics').innerText()).includes('原始分汇总'));
               const savedSplit=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
               for(const k of ['students','exams','records','notes'])assert.deepEqual(savedSplit[k],splitFixture[k]);
-              console.log('PASS: R7 grouped entry, explicit confirmation, union heatmap, original source links, teaching priorities, unsafe groups, reload and revoke');
+              // Permanent repair: one editable sheet, no loss, native reimport does not recreate old sheets.
+              page.once('dialog',d=>d.accept());
+              await page.getByRole('button',{name:'归并为一张计分表',exact:true}).click();
+              await page.getByRole('button',{name:'编辑成绩',exact:true}).waitFor();
+              const merged=await page.evaluate(()=>({data:db,backup:readQualityBackup().data,plan:nativeMergePlan({data:readQualityBackup().data},db)}));
+              assert.equal(merged.data.exams.length,1);
+              assert.equal(merged.data.exams[0].roster.length,5);
+              assert.equal(merged.data.exams[0].mergedFrom.length,2);
+              assert.equal(merged.data.records.length,5);
+              assert.deepEqual(merged.data.records.map(r=>({...r,examId:r.originalExamId,originalExamId:undefined})).map(r=>JSON.parse(JSON.stringify(r))),splitFixture.records);
+              assert.deepEqual(merged.backup.exams,splitFixture.exams);
+              assert.equal(merged.plan.addedSheets,0);
+              assert.equal(merged.plan.addedRecords,0);
+              assert.equal(merged.plan.existingRecords,5);
+              await page.getByRole('button',{name:'编辑成绩',exact:true}).click();
+              await page.getByRole('heading',{name:'成绩录入表'}).waitFor();
+              assert.equal(await page.locator('table.editor tbody tr').count(),5);
+              console.log('PASS: R7.2 permanent consolidation and unified score editor, source provenance and original backup reimport');
 
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
