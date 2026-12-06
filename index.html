@@ -2085,6 +2085,33 @@ function srPage(){
 }
 
 function render(){try{withDataIndex(db,()=>{const route=ROUTES[page];renderShell(route);route.after?.();});}catch(e){console.error(e);let app=$('#app');if(app)app.innerHTML='<main style="padding:30px;max-width:740px;margin:auto"><h1>Atlas 无法加载当前页面</h1><p>原有成绩没有被清除。</p><p style="margin:12px 0">'+esc(e.message)+'</p><button onclick="page=\'settings\';viewMode=\'list\';render()">前往数据管理</button> <button onclick="exportBackup()">导出备份</button> <button onclick="location.reload()">重新加载</button></main>';}};
+
+// Explicit repair link for the legacy B1 mid-semester split. Never runs on ordinary visits.
+function b1RepairPlan(d){
+ let next=d,changed=0;
+ for(const [level,count,maxSheets] of [['PET',10,4],['KET',11,2]]){
+  const g=cohortGroups(next.exams,next).find(g=>g.sheets[0].set==='B1'&&g.sheets[0].date==='2026-11-02'&&g.sheets[0].level===level&&g.sheets[0].kind==='practice'&&assessmentType(g.sheets[0])==='Mid-Semester Test');
+  if(!g||g.sheets.length===1)continue;
+  if(!g.safe||g.students!==count||g.sheets.length!==maxSheets||!g.sheets.every(e=>typeof e.legacySheet==='string'&&e.legacySheet&&e.standard===false))throw Error('B1 '+level+' 的本机数据与已核对的历史结构不同，未自动修改。');
+  next=consolidationPlan(next,g.id).next;changed++;
+ }
+ return {next,changed};
+}
+function repairB1FromLink(){
+ if(typeof location==='undefined'||!new URLSearchParams(location.search).has('repairB1'))return;
+ if(db.demo||loadError||!persistedBase)return;
+ try{
+  if(existingDraft())throw Error('有未保存的成绩草稿，未执行归并。');
+  if(localStorage.getItem(KEY)!==persistedBase)throw Error('工作区已变化，请重新加载。');
+  const p=b1RepairPlan(db);if(!p.changed)return;
+  const recovery=JSON.stringify({date:new Date().toISOString(),data:db,previous:readQualityBackup()});
+  localStorage.setItem(QUALITY_BACKUP,recovery);
+  if(localStorage.getItem(QUALITY_BACKUP)!==recovery)throw Error('无法建立完整恢复点。');
+  if(commit(p.next)){render();toast('B1 旧分表已自动归并，原始成绩已保留。');}
+ }catch(e){toast(e.message);}
+}
+
 render();
+repairB1FromLink();
 
 </script></body></html>
