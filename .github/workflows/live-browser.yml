@@ -86,8 +86,34 @@ jobs:
               await refPage.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
               await refPage.reload({waitUntil:'domcontentloaded'});
               assert.equal(await page.locator('.content').innerHTML(),await refPage.locator('.content').innerHTML());
+              // Exercise shared components and the direct routes against Classic, not just the dashboard.
+              const parityRoutes=['overview','assess','cohorts','students','profile-a','profile-b','profile-yle','reports','settings','advanced','migration','quality','growth','personal-growth','learning','class-priorities','progression','interventions'];
+              const routeHTML=async (p,route)=>p.evaluate(route=>{
+                switch(route){
+                  case 'profile-a':openStudent('QA-A');break;
+                  case 'profile-b':openStudent('QA-B');break;
+                  case 'profile-yle':openStudent('QA-C');break;
+                  case 'advanced':go('settings');openSettingsView('advanced');break;
+                  case 'migration':go('settings');openSettingsView('migration');break;
+                  case 'quality':go('settings');openQuality();break;
+                  case 'growth':openGrowth('group');break;
+                  case 'personal-growth':openStudentGrowth('QA-A');break;
+                  case 'learning':liOpen('QA-A');break;
+                  case 'class-priorities':cpOpen('QA','QA-READ');break;
+                  case 'progression':srOpen('QA');break;
+                  case 'interventions':ivOpen();break;
+                  default:go(route);
+                }
+                if(!document.querySelector('.content'))throw Error('Route failed: '+route);
+                return document.querySelector('.content').innerHTML;
+              },route);
+              for(const route of parityRoutes){
+                assert.equal(await routeHTML(page,route),await routeHTML(refPage,route),'Classic parity: '+route+' at '+width+'px');
+              }
+              assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),fixture);
               await refContext.close();
-              console.log('PARITY: exact dashboard HTML at '+width+'px');
+              await page.reload({waitUntil:'domcontentloaded'});
+              console.log('PARITY: dashboard and '+parityRoutes.length+' routes at '+width+'px');
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               // The home screen counts grouped events, not independent score sheets.
               assert.equal(await page.getByTestId('home-event').count(),4);
