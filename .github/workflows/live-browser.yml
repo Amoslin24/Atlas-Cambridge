@@ -110,6 +110,21 @@ jobs:
               for(const route of parityRoutes){
                 assert.equal(await routeHTML(page,route),await routeHTML(refPage,route),'Classic parity: '+route+' at '+width+'px');
               }
+              // Compare the actual calculation outputs, not only the generated views.
+              const engineParity=async p=>p.evaluate(d=>{
+                const today='2026-12-06',sid='QA-A',ids=d.students.map(s=>s.id),out=[];
+                for(const people of [[],[sid],ids])for(const level of ['KET','PET','Movers','Flyers'])for(const kind of ['practice','official','classroom'])
+                  out.push(growthEvidence(d,people,level,kind,'',today));
+                for(const s of d.students){
+                  out.push(growthAvailable(d,[s.id],today),officialLevelReference(d,s.id,today),lpBuild(d,s.id,today),growthReadiness(d,s.id,s.level),srSkillEvidence(d,s.id,s.level,'practice','R',today));
+                }
+                out.push(cpBuild(d,'QA','QA-READ',today),srBuild(d,'QA','KET','practice','R',today));
+                const edited=JSON.parse(JSON.stringify(d));lpBuild(edited,sid,today);
+                edited.records.find(r=>r.examId==='QA-READ'&&r.studentId===sid).scores.R1=0;
+                out.push(lpBuild(edited,sid,today));
+                return out;
+              },fixture);
+              assert.deepEqual(await engineParity(page),await engineParity(refPage));
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),fixture);
               await refContext.close();
               await page.reload({waitUntil:'domcontentloaded'});
