@@ -115,7 +115,42 @@ const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function demo(){let students=[],exams=[],records=[];for(let [set,level] of [['A1','PET'],['B1','KET'],['A2','Flyers'],['A4','Movers']]){for(let i=0;i<12;i++)students.push({id:`${set}-${i}`,name:`${names[i]} ${set}`,className:`40${5+i%4}`,set,level});for(let j=0;j<3;j++){let e={id:`${set}-test-${j}`,name:['Baseline','Progress check','November mock'][j],date:['2026-09-10','2026-10-15','2026-11-27'][j],level,kind:'practice',set,source:'Illustrative demo paper',standard:false,speakingMax:20,roster:students.filter(s=>s.set===set).map(s=>({id:s.id,set:s.set,className:s.className}))};exams.push(e);for(let [i,s] of e.roster.entries()){let absent=j===2&&i===11;let scores={};if(!absent)for(let [k,f] of fields(e).entries()){let ratio=.55+j*.07+((i*7+k*3+j*2)%9-4)*.045-(f.id==='R4'?.20:0);let v=Math.max(0,Math.min(f.max,Math.round(f.max*ratio/f.step)*f.step));if(!(j===2&&i===10&&k===0))scores[f.id]=v;}records.push({examId:e.id,studentId:s.id,absent,scores});}}}return{version:1,demo:true,students,exams,records,notes:[]};}
 function validateDB(d){if(!d||d.version!==1||!['students','exams','records','notes'].every(k=>Array.isArray(d[k])))throw Error('Unsupported backup format');const sids=new Set(),eids=new Set(),rids=new Set(),schoolIds=new Set();for(const s of d.students){if(typeof s.id!=='string'||sids.has(s.id)||!s.name||typeof s.set!=='string'||!(s.level===''||levels.includes(s.level)))throw Error('Invalid or duplicate student');if(s.schoolId!=null&&s.schoolId!==''){if(typeof s.schoolId!=='string'||!s.schoolId.trim()||schoolIds.has(s.schoolId))throw Error('Invalid or duplicate school student ID');schoolIds.add(s.schoolId);}sids.add(s.id);}for(const e of d.exams){if(typeof e.id!=='string'||eids.has(e.id)||!levels.includes(e.level)||!['official','practice','classroom'].includes(e.kind)||!Array.isArray(e.roster)||!e.name||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||e.roster.some(r=>!sids.has(r.id))||new Set(e.roster.map(r=>r.id)).size!==e.roster.length||e.speakingMax!=null&&(!Number.isFinite(e.speakingMax)||e.speakingMax<=0))throw Error('Invalid exam or roster');eids.add(e.id);}for(const r of d.records){let e=d.exams.find(e=>e.id===r.examId),k=r.examId+'|'+r.studentId;if(!e||!e.roster.some(s=>s.id===r.studentId)||rids.has(k)||!r.scores||r.absent&&Object.values(r.scores).some(v=>v!=null))throw Error('Invalid or duplicate result');calculate(e,r);rids.add(k);}return d;}
 let db,loadError='',persistedBase=null;try{let x=localStorage.getItem(KEY);persistedBase=x;db=x?validateDB(JSON.parse(x)):demo();}catch(e){db=demo();loadError='当前浏览器无法访问存储，或原有数据无法读取。已进入演示模式；不会覆盖原数据。';}let page='overview',selection={set:'B1',exam:'B1-test-2',student:'B1-0',level:'KET',skill:'R'},draft=null,compareId='',rosterSearch='',reportId='',filterKind='all',viewMode='list';
-const student=id=>db.students.find(s=>s.id===id);const exam=id=>db.exams.find(e=>e.id===id);const examsFor=set=>db.exams.filter(e=>!set||e.set===set).sort((a,b)=>b.date.localeCompare(a.date));const recs=e=>db.records.filter(r=>r.examId===e.id);const record=(e,id)=>db.records.find(r=>r.examId===e.id&&r.studentId===id);const sets=()=>[...new Set([...db.students.map(s=>s.set),...db.exams.map(e=>e.set)])].sort();const unit=e=>e.kind==='official'?(YLE(e.level)?' shields':' Scale'):'%';const kindLabel=k=>({official:'正式成绩',practice:'模拟 / 练习',classroom:'课堂测评'}[k]);
+/* Query scope: ephemeral indexes for one synchronous render or analysis, never persisted. */
+let queryScope=null;
+function groupBy(items,key){
+ const groups=new Map();
+ for(const item of items){const k=key(item);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(item);}
+ return groups;
+}
+function dataIndex(d){
+ if(queryScope?.data===d)return queryScope;
+ const index={data:d,maps:new Map()};
+ const lazy=(name,build)=>{if(!index.maps.has(name))index.maps.set(name,build());return index.maps.get(name);};
+ const groups=(name,items,key,id)=>lazy(name,()=>groupBy(items,key)).get(id)||[];
+ Object.assign(index,{
+  student:id=>lazy('students',()=>new Map(d.students.map(s=>[s.id,s]))).get(id),
+  exam:id=>lazy('exams',()=>new Map(d.exams.map(e=>[e.id,e]))).get(id),
+  examRecords:id=>groups('examRecords',d.records,r=>r.examId,id),
+  studentRecords:id=>groups('studentRecords',d.records,r=>r.studentId,id),
+  studentExams:id=>lazy('studentExams',()=>{const map=new Map();for(const e of d.exams)for(const id of new Set(e.roster.map(r=>r.id))){if(!map.has(id))map.set(id,[]);map.get(id).push(e);}return map;}).get(id)||[],
+  setExams:set=>set?groups('setExams',d.exams,e=>e.set,set):d.exams,
+  record:(eid,sid)=>index.examRecords(eid).find(r=>r.studentId===sid),
+  recordsFor:ids=>{if(ids.size===1)return index.studentRecords(ids.values().next().value);return d.records.filter(r=>ids.has(r.studentId));},
+  evidence:new Map()
+ });
+ return index;
+}
+function withDataIndex(d,fn){
+ if(queryScope?.data===d)return fn();
+ const previous=queryScope;queryScope=dataIndex(d);
+ try{return fn();}finally{queryScope=previous;}
+}
+const student=id=>queryScope?.data===db?queryScope.student(id):db.students.find(s=>s.id===id);
+const exam=id=>queryScope?.data===db?queryScope.exam(id):db.exams.find(e=>e.id===id);
+const examsFor=set=>[...(queryScope?.data===db?queryScope.setExams(set):db.exams.filter(e=>!set||e.set===set))].sort((a,b)=>b.date.localeCompare(a.date));
+const recs=e=>queryScope?.data===db?[...queryScope.examRecords(e.id)]:db.records.filter(r=>r.examId===e.id);
+const record=(e,id)=>queryScope?.data===db?queryScope.record(e.id,id):db.records.find(r=>r.examId===e.id&&r.studentId===id);
+const sets=()=>[...new Set([...db.students.map(s=>s.set),...db.exams.map(e=>e.set)])].sort();const unit=e=>e.kind==='official'?(YLE(e.level)?' shields':' Scale'):'%';const kindLabel=k=>({official:'正式成绩',practice:'模拟 / 练习',classroom:'课堂测评'}[k]);
 function save(){if(loadError){toast('请先在设置中恢复备份或创建空白工作区');return false;}try{if(localStorage.getItem(KEY)!==persistedBase){toast('另一个页面已更新数据。请先备份未保存内容并重新加载，未覆盖已有数据。');return false;}validateDB(db);let payload=JSON.stringify(db);localStorage.setItem(KEY,payload);persistedBase=payload;return true;}catch(e){toast('未能保存：'+e.message);return false;}}
 function commit(next){const old=db;db=next;if(!save()){db=old;return false;}return true;}
 function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',3500);}
@@ -186,7 +221,7 @@ function addNote(id,target){let evidence=prompt('记录实际观察或学生作�
 let students;
 let editStudent;
 let importRoster;
-function studentExams(id){return db.exams.filter(e=>e.roster.some(s=>s.id===id)).sort((a,b)=>b.date.localeCompare(a.date));}
+function studentExams(id){return [...(queryScope?.data===db?queryScope.studentExams(id):db.exams.filter(e=>e.roster.some(s=>s.id===id)))].sort((a,b)=>b.date.localeCompare(a.date));}
 let profile;
 let reports;
 let settings;
@@ -1120,10 +1155,10 @@ function saveAssessmentMeta(){
 /* Explicit current-level assignment; historical exam levels are evidence, never automatic placement. */
 let levelEdit=null;
 const OFFICIAL_LEVEL_THRESHOLDS=Object.freeze({Starters:3,Movers:3,Flyers:3,KET:120,PET:153});
-function officialLevelReference(d,sid,asOf){
- const ex=new Map(d.exams.filter(e=>e.kind==='official'&&realDate(e.date)&&e.date<=asOf&&levels.includes(e.level)&&e.roster.some(r=>r.id===sid)).map(e=>[e.id,e]));
+function officialLevelReference(d,sid,asOf){return withDataIndex(d,()=>{
+ const index=dataIndex(d),ex=new Map(index.studentExams(sid).filter(e=>e.kind==='official'&&realDate(e.date)&&e.date<=asOf&&levels.includes(e.level)).map(e=>[e.id,e]));
  const candidates=[];
- for(const r of d.records){
+ for(const r of index.studentRecords(sid)){
   const e=ex.get(r.examId);if(!e||r.studentId!==sid||r.absent)continue;
   try{const fs=fields(e);if(!fs.length||!fs.every(f=>typeof r.scores?.[f.id]==='number'&&valid(f,r.scores[f.id])))continue;
    if(Object.keys(r.scores).some(k=>!fs.some(f=>f.id===k)))continue;
@@ -1137,6 +1172,7 @@ function officialLevelReference(d,sid,asOf){
  const {e,fs,r}=latest[0],threshold=OFFICIAL_LEVEL_THRESHOLDS[e.level],pass=typeof threshold==='number'&&fs.every(f=>r.scores[f.id]>=threshold),next=pass?levels[levels.indexOf(e.level)+1]:e.level;
  const label=e.level+' · '+fs.map(f=>f.id+' '+r.scores[f.id]).join(' / ')+' → '+next;
  return {level:next,date,label,ambiguous:false,examId:e.id,examLevel:e.level,threshold:threshold??null,pass,below:fs.filter(f=>typeof threshold==='number'&&r.scores[f.id]<threshold).map(f=>f.id)};
+});
 }
 function levelReference(s){return officialLevelReference(db,s.id,ivDay());}
 function openLevelEditor(set='',pending=true){levelEdit={base:JSON.stringify(db),storage:localStorage.getItem(KEY),set,pending,query:'',changes:new Map(),selected:new Set(),batch:'',paste:'',errors:[],note:'',refs:new Map(activeStudents().map(s=>[s.id,levelReference(s)]))};page='students';viewMode='level-edit';render();window.scrollTo(0,0);}
@@ -1326,11 +1362,36 @@ let growthState={mode:'group',set:'',sid:'',level:'',kind:'practice',skill:'R',f
 const growthPct=(e,f,v)=>e.kind==='official'?v:v/f.max*100;
 const growthSignature=f=>JSON.stringify([f.id,f.skill,f.min,f.max,f.step]);
 const growthUnit=e=>e.kind==='official'?(YLE(e.level)?'盾':'Scale'):'百分点';
+function evidenceStreams(d,ids,from='',to='',level=null,kind=null){
+ const index=dataIndex(d),people=new Set(ids),cacheKey=JSON.stringify([[...people].sort(),from,to]);
+ // An all-stream query can serve subsequent specific-level queries within the same scope.
+ const cached=index.evidence.get(cacheKey);
+ if(cached)return cached;
+ const key=level===null?cacheKey:JSON.stringify([cacheKey,level,kind]);
+ if(index.evidence.has(key))return index.evidence.get(key);
+ const groups=new Map(),out=new Map();
+ for(const r of index.recordsFor(people)){
+  if(r.absent)continue;
+  const e=index.exam(r.examId);
+  if(!e||level!==null&&(e.level!==level||e.kind!==kind)||from&&e.date<from||to&&e.date>to||!realDate(e.date)||!e.roster.some(x=>x.id===r.studentId))continue;
+  const stream=JSON.stringify([e.level,e.kind]);
+  if(!groups.has(stream))groups.set(stream,new Map());
+  const by=groups.get(stream),eventId=examEventKey(e),paper=paperKey(e.source,e.level);
+  for(const f of fields(e)){
+   const raw=r.scores?.[f.id];if(typeof raw!=='number'||!valid(f,raw))continue;
+   const k=JSON.stringify([r.studentId,e.date,f.id]),a=by.get(k)||[];
+   a.push({sid:r.studentId,date:e.date,eid:e.id,eventId,field:f,signature:growthSignature(f),raw,value:growthPct(e,f,raw),paper});by.set(k,a);
+  }
+ }
+ for(const [stream,by] of groups){
+  const points=[],conflicts=[];
+  for(const a of by.values())if(a.length!==1)conflicts.push({sid:a[0].sid,date:a[0].date,field:a[0].field.id,exams:a.map(x=>x.eid)});else points.push(a[0]);
+  out.set(stream,{points,conflicts});
+ }
+ index.evidence.set(key,out);return out;
+}
 function growthEvidence(d,ids,level,kind,from='',to=''){
- let people=new Set(ids),ex=new Map(d.exams.filter(e=>e.level===level&&e.kind===kind&&(!from||e.date>=from)&&(!to||e.date<=to)).map(e=>[e.id,e])),by=new Map(),conflicts=[];
- for(let r of d.records){if(r.absent||!people.has(r.studentId))continue;let e=ex.get(r.examId);if(!e||!realDate(e.date)||!e.roster.some(x=>x.id===r.studentId))continue;let fs=fields(e);for(let f of fs){let v=r.scores?.[f.id];if(typeof v!=='number'||!valid(f,v))continue;let k=JSON.stringify([r.studentId,e.date,f.id]),a=by.get(k)||[];a.push({sid:r.studentId,date:e.date,eid:e.id,eventId:examEventKey(e),field:f,signature:growthSignature(f),raw:v,value:growthPct(e,f,v),paper:paperKey(e.source,e.level)});by.set(k,a);}}
- let points=[];for(let a of by.values()){if(a.length!==1){conflicts.push({sid:a[0].sid,date:a[0].date,field:a[0].field.id,exams:a.map(x=>x.eid)});continue;}points.push(a[0]);}
- return {points,conflicts};
+ return evidenceStreams(d,ids,from,to,level,kind).get(JSON.stringify([level,kind]))||{points:[],conflicts:[]};
 }
 function growthSeries(ev,sid,f){return ev.points.filter(x=>x.sid===sid&&x.signature===growthSignature(f)).sort((a,b)=>a.date.localeCompare(b.date));}
 function growthPersistent(series,kind){
@@ -1340,23 +1401,25 @@ function growthPersistent(series,kind){
  let low=recent.filter(x=>x.value<60);return recent.length>=2&&low.length>=2&&recent.at(-1).value<60?{recent,low:low.length,unknown:recent.some(p=>!p.paper)}:null;
 }
 function growthPaired(ev,ids,f,fromDate,toDate){let rows=ev.points.filter(x=>x.signature===growthSignature(f)),dates=[...new Set(rows.map(x=>x.date))].sort();let b=toDate||dates.at(-1),a=fromDate||dates.filter(d=>d<b).at(-1);if(!a||!b||a>=b)return{a,b,n:0,N:ids.length,first:null,last:null,delta:null,qualified:false};let first=new Map(rows.filter(x=>x.date===a).map(x=>[x.sid,x])),last=new Map(rows.filter(x=>x.date===b).map(x=>[x.sid,x])),pairs=ids.filter(id=>first.has(id)&&last.has(id));let av=avg(pairs.map(id=>first.get(id).value)),bv=avg(pairs.map(id=>last.get(id).value));return{a,b,n:pairs.length,N:ids.length,first:round(av),last:round(bv),delta:pairs.length?round(bv-av):null,qualified:pairs.length>=5&&pairs.length/ids.length>=.8};}
-function growthReadiness(d,sid,level){
- let eMap=new Map(d.exams.filter(e=>e.level===level).map(e=>[e.id,e])),rr=d.records.filter(r=>r.studentId===sid&&!r.absent&&eMap.has(r.examId)),threshold=YLE(level)?3:{KET:120,PET:153,FCE:160}[level];
+function growthReadiness(d,sid,level){return withDataIndex(d,()=>{
+ let index=dataIndex(d),eMap=new Map(d.exams.filter(e=>e.level===level).map(e=>[e.id,e])),rr=index.studentRecords(sid).filter(r=>!r.absent&&eMap.has(r.examId)),threshold=YLE(level)?3:{KET:120,PET:153,FCE:160}[level];
  let out=[];
  for(let skill of RULES[level]){let pick=kind=>{let candidates=rr.flatMap(r=>{let e=eMap.get(r.examId);if(e.kind!==kind||kind==='practice'&&(!e.standard||!String(e.source||'').trim()))return [];let c=calculate(e,r).skills.find(x=>x.id===skill.id&&x.complete);if(!c)return [];let v=kind==='official'?c.value:c.est;return[{date:e.date,value:v,eid:e.id,raw:c.raw,max:c.max}];}).sort((a,b)=>b.date.localeCompare(a.date));if(!candidates.length)return null;let latest=candidates.filter(x=>x.date===candidates[0].date);return latest.length===1?latest[0]:{ambiguous:true,date:latest[0].date};};out.push({id:skill.id,label:skill.label,threshold,official:pick('official'),mock:pick('practice')});}
  return out;
+});
 }
 
 /* Growth defaults are based on observed evidence, not recommended next exam level. */
-function growthAvailable(d,ids,today){
- const kinds=['practice','official','classroom'],options=[];
+function growthAvailable(d,ids,today){return withDataIndex(d,()=>{
+ const kinds=['practice','official','classroom'],options=[],streams=evidenceStreams(d,ids,'',today);
  for(const level of levels)for(const kind of kinds){
-  const ev=growthEvidence(d,ids,level,kind,'',today);
+  const ev=streams.get(JSON.stringify([level,kind]))||{points:[]};
   if(!ev.points.length)continue;
   const latest=ev.points.reduce((a,p)=>p.date>a?p.date:a,'');
   options.push({level,kind,latest,count:ev.points.length});
  }
  return options.sort((a,b)=>b.latest.localeCompare(a.latest)||b.count-a.count);
+});
 }
 function growthPick(options,level,kind){
  const same=options.filter(o=>o.level===level);
@@ -1385,7 +1448,7 @@ function growthContext(){
  const chosen=growthPick(options,x.level,x.kind);x.level=chosen.level;x.kind=chosen.kind;x.auto=false;
  const levs=[...new Set(options.map(o=>o.level))],kinds=[...new Set(options.filter(o=>o.level===x.level).map(o=>o.kind))];
  // Current SET group: include students with recorded history at the chosen level, independent of recommended future level.
- const ids=x.mode==='student'?allIds:allIds.filter(id=>db.exams.some(e=>e.level===x.level&&e.kind===x.kind&&e.roster.some(r=>r.id===id)));
+ const ids=x.mode==='student'?allIds:allIds.filter(id=>dataIndex(db).studentExams(id).some(e=>e.level===x.level&&e.kind===x.kind));
  const ev=x.level&&x.kind?growthEvidence(db,ids,x.level,x.kind,x.from,x.to||now):{points:[],conflicts:[]};
  const unique=new Map();for(const p of ev.points)unique.set(p.signature,p.field);
  const allFields=[...unique.values()],skills=[...new Set(allFields.map(f=>f.skill))];
@@ -1556,7 +1619,7 @@ function liDistinct(points,kind){
 }
 function liSnapshotValid(d,snap,today){
  if(!snap||!Array.isArray(snap.rows)||!snap.rows.length||snap.date>today)return false;
- const e=d.exams.find(e=>e.id===snap.examId);
+ const e=dataIndex(d).exam(snap.examId);
  if(!e||e.level!==snap.level||e.kind!==snap.kind||e.date!==snap.date||paperKey(e.source,e.level)!==snap.paper||examEventKey(e)!==snap.eventId)return false;
  const ev=growthEvidence(d,snap.rows.map(r=>r.id),snap.level,snap.kind,snap.date,snap.date);
  return snap.rows.every(r=>ev.points.some(p=>p.eid===e.id&&p.sid===r.id&&p.signature===snap.signature&&p.raw===r.raw));
@@ -1579,8 +1642,8 @@ function liInterventions(d,sid,level,kind,signature,today){
  }
  return list.sort((a,b)=>b.date.localeCompare(a.date));
 }
-function liBuild(d,sid,level,kind,today){
- if(!d.students.some(s=>s.id===sid)||!['practice','classroom','official'].includes(kind)||!realDate(today)||!RULES[level])return {rows:[],conflicts:[],state:'insufficient',reason:'缺少有效学生、日期或考试级别'};
+function liBuild(d,sid,level,kind,today){return withDataIndex(d,()=>{
+ if(!dataIndex(d).student(sid)||!['practice','classroom','official'].includes(kind)||!realDate(today)||!RULES[level])return {rows:[],conflicts:[],state:'insufficient',reason:'缺少有效学生、日期或考试级别'};
  const ev=growthEvidence(d,[sid],level,kind,'',today),groups=new Map();
  for(const p of ev.points){if(!groups.has(p.signature))groups.set(p.signature,[]);groups.get(p.signature).push(p);}
  const rows=[];
@@ -1613,13 +1676,14 @@ function liBuild(d,sid,level,kind,today){
  }
  rows.sort((a,b)=>a.priority-b.priority||a.last.value-b.last.value||a.field.label.localeCompare(b.field.label));
  return {rows,conflicts:ev.conflicts,state:!rows.length?'insufficient':ev.conflicts.length?'review':'available',reason:!rows.length?'没有有效同级别、同成绩类型证据':''};
+});
 }
 
 
 
 /* Student Learning Profile: a concise, read-only synthesis; distinct score types stay distinct. */
-function lpBuild(d,sid,today){
- const st=d.students.find(x=>x.id===sid),options=st?growthAvailable(d,[sid],today):[];
+function lpBuild(d,sid,today){return withDataIndex(d,()=>{
+ const st=dataIndex(d).student(sid),options=st?growthAvailable(d,[sid],today):[];
  const streams=options.map(o=>({...o,analysis:liBuild(d,sid,o.level,o.kind,today)}));
  const latestPractice=streams.filter(o=>o.kind!=='official').sort((a,b)=>b.latest.localeCompare(a.latest))[0];
  const latestOfficial=streams.filter(o=>o.kind==='official').sort((a,b)=>b.latest.localeCompare(a.latest))[0];
@@ -1633,6 +1697,7 @@ function lpBuild(d,sid,today){
  const officialAlerts=entries.filter(r=>r.kind==='official'&&r.streamLatest===latestOfficial?.latest&&r.last.date===r.streamLatest&&r.state==='official-review');
  const rec=st?officialLevelReference(d,sid,today):null;
  return {options,streams,latestPractice,latestOfficial,priorities:chosen.slice(0,3),priorityCount:chosen.length,strong:strong.slice(0,3),officialAlerts,rec,conflicts:streams.reduce((n,o)=>n+o.analysis.conflicts.length,0),validStreams:streams.length};
+});
 }
 function lpAction(r){
  const t=r.task||[];
@@ -1693,13 +1758,13 @@ function cpOptions(d,set,today){
  return d.exams.filter(e=>realDate(e.date)&&e.date<=today&&e.roster.some(r=>ids.has(r.id)))
  .sort((a,b)=>b.date.localeCompare(a.date)||a.level.localeCompare(b.level)||a.id.localeCompare(b.id));
 }
-function cpBuild(d,set,eid,today){
+function cpBuild(d,set,eid,today){return withDataIndex(d,()=>{
  const members=activeStudents(d).filter(s=>s.set===set),options=cpOptions(d,set,today);
  const e=options.find(x=>x.id===eid);
  if(!e)return {members,options,exam:null,rows:[],common:[],targeted:[],challenge:[],conflicts:0};
  const memberIds=new Set(members.map(s=>s.id)),ids=[...new Set(e.roster.map(r=>r.id).filter(id=>memberIds.has(id)))],idSet=new Set(ids);
- const rs=d.records.filter(r=>r.examId===e.id&&idSet.has(r.studentId)),ev=growthEvidence(d,ids,e.level,e.kind,e.date,e.date);
- const fs=scopedFields(e,d.records.filter(r=>r.examId===e.id)),official=e.kind==='official',threshold=OFFICIAL_LEVEL_THRESHOLDS[e.level];
+ const allRecords=dataIndex(d).examRecords(e.id),rs=allRecords.filter(r=>idSet.has(r.studentId)),ev=growthEvidence(d,ids,e.level,e.kind,e.date,e.date);
+ const fs=scopedFields(e,allRecords),official=e.kind==='official',threshold=OFFICIAL_LEVEL_THRESHOLDS[e.level];
  const rows=fs.map(f=>{
   const points=ev.points.filter(p=>p.eid===e.id&&p.signature===growthSignature(f)),n=points.length,N=ids.length,coverage=N?n/N:0;
   const low=points.filter(p=>official?typeof threshold==='number'&&p.raw<threshold:p.value<CP_RULES.low);
@@ -1712,6 +1777,7 @@ function cpBuild(d,set,eid,today){
  }).sort((a,b)=>Number(b.common)-Number(a.common)||b.low.length-a.low.length||a.field.id.localeCompare(b.field.id,undefined,{numeric:true}));
  const conflicts=ev.conflicts.filter(c=>c.exams.includes(e.id)).length;
  return {members,options,exam:e,ids,rows,common:rows.filter(r=>r.common),targeted:rows.filter(r=>r.low.length),challenge:rows.filter(r=>r.high.length),conflicts,absent:ids.filter(id=>rs.some(r=>r.studentId===id&&r.absent)).length};
+});
 }
 
 function cpDistribution(r){
@@ -1779,11 +1845,11 @@ const SR_LABEL={trial:'建议挑战下一等级',develop:'建议巩固当前级�
 function srNextLevel(level){const i=levels.indexOf(level);return i>=0?levels[i+1]||'':'';}
 function srTargetSkill(level,skill){const next=srNextLevel(level);if(!next||!skill)return '';if(level==='Flyers'&&skill==='R')return 'KET Reading / Writing（分别安排）';const label=RULES[next]?.find(k=>k.id===skill)?.label;return label?next+' '+label:next+'（教师选择对应技能）';}
 function srDays(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);}
-function srSkillEvidence(d,sid,level,kind,skill,today){
+function srSkillEvidence(d,sid,level,kind,skill,today){return withDataIndex(d,()=>{
  if(!RULES[level]?.some(k=>k.id===skill)||!['practice','classroom'].includes(kind))return [];
- const ev=growthEvidence(d,[sid],level,kind,'',today),out=[];
- for(const e of d.exams.filter(e=>e.level===level&&e.kind===kind&&realDate(e.date)&&e.date<=today&&e.roster.some(r=>r.id===sid))){
-  const fs=fields(e).filter(f=>f.skill===skill),r=d.records.find(r=>r.examId===e.id&&r.studentId===sid);
+ const index=dataIndex(d),ev=growthEvidence(d,[sid],level,kind,'',today),out=[];
+ for(const e of index.studentExams(sid).filter(e=>e.level===level&&e.kind===kind&&realDate(e.date)&&e.date<=today)){
+  const fs=fields(e).filter(f=>f.skill===skill),r=index.record(e.id,sid);
   if(!r||r.absent)continue;
   const attempted=fs.some(f=>typeof r.scores?.[f.id]==='number');
   if(!attempted)continue;
@@ -1794,8 +1860,9 @@ function srSkillEvidence(d,sid,level,kind,skill,today){
   out.push({eid:e.id,date:e.date,source:e.source||'',paper:paperKey(e.source,e.level),eventId:examEventKey(e),signature:JSON.stringify(fs.map(growthSignature).sort()),raw,max,value:complete&&max>0?raw/max*100:null,complete,conflict});
  }
  return out.sort((a,b)=>b.date.localeCompare(a.date)||a.eid.localeCompare(b.eid));
+});
 }
-function srBuild(d,set,level,kind,skill,today){
+function srBuild(d,set,level,kind,skill,today){return withDataIndex(d,()=>{
  const members=activeStudents(d).filter(s=>s.set===set),next=srNextLevel(level),target=srTargetSkill(level,skill);
  return members.map(s=>{
   const official=officialLevelReference(d,s.id,today),history=growthAvailable(d,[s.id],today),recent=history.find(o=>o.kind!=='official');
@@ -1827,6 +1894,7 @@ function srBuild(d,set,level,kind,skill,today){
   }
   return {student:s,official,recent,attempts,last,pair,pending,state,reason,next,target};
  });
+});
 }
 
 
@@ -1858,7 +1926,7 @@ function srPage(){
 }
 
 const oldRender=render;
-render=function(){try{oldRender();if(page==='assess'&&viewMode==='editor')updateStatus();}catch(e){console.error(e);let app=$('#app');if(app)app.innerHTML='<main style="padding:30px;max-width:740px;margin:auto"><h1>Atlas 无法加载当前页面</h1><p>原有成绩没有被清除。</p><p style="margin:12px 0">'+esc(e.message)+'</p><button onclick="page=\'settings\';viewMode=\'list\';render()">前往数据管理</button> <button onclick="exportBackup()">导出备份</button> <button onclick="location.reload()">重新加载</button></main>';}};
+render=function(){try{withDataIndex(db,()=>{oldRender();if(page==='assess'&&viewMode==='editor')updateStatus();});}catch(e){console.error(e);let app=$('#app');if(app)app.innerHTML='<main style="padding:30px;max-width:740px;margin:auto"><h1>Atlas 无法加载当前页面</h1><p>原有成绩没有被清除。</p><p style="margin:12px 0">'+esc(e.message)+'</p><button onclick="page=\'settings\';viewMode=\'list\';render()">前往数据管理</button> <button onclick="exportBackup()">导出备份</button> <button onclick="location.reload()">重新加载</button></main>';}};
 render();
 
 </script></body></html>
