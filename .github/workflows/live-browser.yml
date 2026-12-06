@@ -85,9 +85,9 @@ jobs:
               await refPage.goto(url+'classic-reference/',{waitUntil:'domcontentloaded'});
               await refPage.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
               await refPage.reload({waitUntil:'domcontentloaded'});
-              assert.equal(await page.locator('.content').innerHTML(),await refPage.locator('.content').innerHTML());
+              assert.equal(await page.locator('.content').evaluate(el=>{const copy=el.cloneNode(true);copy.querySelector('[data-testid="score-entry-home"]')?.remove();return copy.innerHTML;}),await refPage.locator('.content').innerHTML());
               // Exercise shared components and the direct routes against Classic, not just the dashboard.
-              const parityRoutes=['overview','assess','cohorts','students','profile-a','profile-b','profile-yle','reports','settings','advanced','migration','quality','growth','personal-growth','learning','class-priorities','progression','interventions'];
+              const parityRoutes=['cohorts','students','profile-a','profile-b','profile-yle','reports','settings','advanced','migration','quality','growth','personal-growth','learning','progression','interventions']; // R7 intentionally changes overview, assessment entry and class priorities; exercise those workflows below.
               const routeHTML=async (p,route)=>p.evaluate(route=>{
                 switch(route){
                   case 'profile-a':openStudent('QA-A');break;
@@ -651,6 +651,59 @@ jobs:
               assert(ivSaved.note.intervention.feedback.retrievalEvidence.includes('different notice'));
               assert.equal(await page.evaluate(()=>tfValid(undefined,'evaluated')),'');
               assert.deepEqual(ivSaved.records,ivFixture.records);
+
+              // R7: synthetic split sheets, including conflicting and unverified sources.
+              const splitStudents=Array.from({length:5},(_,i)=>({id:'SPLIT-'+i,name:'Synthetic '+i,set:'Split QA',className:'401',level:'KET'}));
+              const splitBase={name:'Mid-Semester Test',assessmentType:'Mid-Semester Test',date:'2026-11-02',level:'KET',kind:'practice',set:'Split QA',scope:['R'],standard:false,speakingMax:null};
+              const splitExams=[{...splitBase,id:'SPLIT-A',eventId:'EVENT-A',source:'Synthetic paper',roster:splitStudents.slice(0,2).map(({id,set,className})=>({id,set,className}))},{...splitBase,id:'SPLIT-B',eventId:'EVENT-B',source:'',roster:splitStudents.slice(2).map(({id,set,className})=>({id,set,className}))}];
+              const splitRecords=splitExams.flatMap(e=>e.roster.map((r,i)=>({examId:e.id,studentId:r.id,absent:false,scores:{R1:i,R2:2,R3:1,R4:2,R5:1}})));
+              const splitFixture={version:1,demo:false,students:splitStudents,exams:splitExams,records:splitRecords,notes:[]};
+              await page.evaluate(d=>{localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d));localStorage.removeItem(DRAFT);},splitFixture);
+              await page.reload({waitUntil:'domcontentloaded'});
+              await page.getByTestId('score-entry-home').getByRole('button',{name:'录入学生成绩 →'}).click();
+              await page.getByRole('heading',{name:'录入学生成绩',exact:true}).waitFor();
+              await page.getByLabel('录分 SET',{exact:true}).selectOption('Split QA');
+              await page.getByLabel('录分级别',{exact:true}).selectOption('KET');
+              assert.equal(await page.getByText('2026.11.02 Mid-Semester Test · Split QA · KET',{exact:true}).count(),1);
+              assert.equal(await page.getByRole('button',{name:'直接录分',exact:true}).count(),2);
+              await page.getByRole('button',{name:'直接录分',exact:true}).first().click();
+              await page.getByRole('heading',{name:'成绩录入表'}).waitFor();
+              await page.evaluate(()=>openCohort('SPLIT-A'));
+              assert.equal(await page.getByLabel('考试场次',{exact:true}).locator('option').count(),1);
+              await page.getByTestId('cohort-group').waitFor();
+              assert((await page.getByTestId('cohort-group').innerText()).includes('5 名学生'));
+              assert.equal(await page.locator('.metrics').count(),0);
+              await page.getByLabel('原始计分表',{exact:true}).selectOption('SPLIT-B');
+              assert((await page.getByTestId('cohort-group').innerText()).includes('当前仅分析所选计分表'));
+              await page.getByLabel('原始计分表',{exact:true}).selectOption('');
+              page.once('dialog',d=>d.accept());
+              await page.getByRole('button',{name:'确认同场同卷并汇总',exact:true}).click();
+              assert((await page.locator('.metrics').innerText()).includes('5 名学生纳入平均'));
+              await page.getByRole('button',{name:'学生明细',exact:true}).click();
+              assert.equal(await page.getByTestId('heat-cell').count(),25);
+              await page.getByRole('button',{name:'Synthetic 4',exact:true}).click();
+              assert.equal(await page.getByLabel('历史考试场次',{exact:true}).inputValue(),'SPLIT-B');
+              await page.evaluate(()=>cpOpen('Split QA','SPLIT-A'));
+              await page.getByTestId('cp-summary').waitFor();
+              assert((await page.getByTestId('cp-summary').innerText()).includes('5/5'));
+              const safety=await page.evaluate(d=>{
+                const clone=()=>JSON.parse(JSON.stringify(d));
+                const overlap=clone();overlap.exams[1].roster.push(overlap.exams[0].roster[0]);
+                const source=clone();source.exams[1].source='Different paper';
+                const scope=clone();scope.exams[1].scope=['L'];
+                return [overlap,source,scope].map(x=>{const g=cohortGroups(x.exams,x)[0];return [g.safe,g.ready];});
+              },splitFixture);
+              assert.deepEqual(safety,[[false,false],[false,false],[false,false]]);
+              await page.reload({waitUntil:'domcontentloaded'});
+              assert.equal(await page.evaluate(()=>cohortGroups(db.exams)[0].ready),true);
+              await page.evaluate(()=>openCohort('SPLIT-A'));
+              page.once('dialog',d=>d.accept());
+              await page.getByRole('button',{name:'撤销同卷确认',exact:true}).click();
+              assert.equal(await page.locator('.metrics').count(),0);
+              const savedSplit=await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1')));
+              for(const k of ['students','exams','records','notes'])assert.deepEqual(savedSplit[k],splitFixture[k]);
+              console.log('PASS: R7 grouped entry, explicit confirmation, union heatmap, original source links, teaching priorities, unsafe groups, reload and revoke');
+
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
               await context.close();
