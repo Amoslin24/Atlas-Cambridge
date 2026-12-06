@@ -1,8 +1,8 @@
-name: Atlas live browser smoke test
+name: Atlas Essence isolated browser regression
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [atlas-essence-experiment]
     paths:
       - index.html
       - .github/workflows/live-browser.yml
@@ -14,12 +14,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
-      - name: Verify deployed Atlas in Chromium
+      - name: Serve original and experimental versions locally
+        run: |
+          mkdir -p classic-reference
+          git show adb050dbac461695c79c8628b8e304ea3b42d798:index.html > classic-reference/index.html
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/atlas-essence-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+      - name: Verify experimental Atlas in Chromium
         run: |
           node --input-type=module <<'JS'
           import { chromium } from 'playwright';
@@ -27,7 +35,7 @@ jobs:
           import { readFileSync, mkdirSync } from 'node:fs';
           import { setTimeout as delay } from 'node:timers/promises';
           const expected = readFileSync('index.html','utf8').match(/<title>Atlas ([\d.]+)/)[1];
-          const url = 'https://amoslin24.github.io/Atlas-Cambridge/';
+          const url = 'http://127.0.0.1:8765/';
           // Synthetic regression data models the real workflow; no student information is published.
           const students = [
             {id:'QA-A',name:'Fixture Alpha',set:'QA',className:'401',level:'KET'},
@@ -71,6 +79,15 @@ jobs:
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               await page.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
               await page.reload({waitUntil:'domcontentloaded'});
+              // Exact DOM parity against immutable V1.12.4 on the same synthetic fixture.
+              const refContext=await browser.newContext({viewport:{width,height:900}});
+              const refPage=await refContext.newPage();
+              await refPage.goto(url+'classic-reference/',{waitUntil:'domcontentloaded'});
+              await refPage.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
+              await refPage.reload({waitUntil:'domcontentloaded'});
+              assert.equal(await page.locator('.content').innerHTML(),await refPage.locator('.content').innerHTML());
+              await refContext.close();
+              console.log('PARITY: exact dashboard HTML at '+width+'px');
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               // The home screen counts grouped events, not independent score sheets.
               assert.equal(await page.getByTestId('home-event').count(),4);
@@ -602,6 +619,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: atlas-qa-screenshots
+          name: atlas-essence-qa-screenshots
           path: qa-screenshots
           if-no-files-found: ignore
