@@ -30,3 +30,11 @@ Functional parity, data preservation and readability take priority over the stre
 - 246 JSON/HTML equality checks against Classic, including missing data, archive, official grades, zero, same-day conflict and in-place mutation between scopes.
 - Synthetic benchmark: 240 students, 96 exams, 2,880 records; median of three batches, JavaScript runtime (not browser/UI timing). Classic → Essence: group availability 14.8 → 6.6 ms; student profile 5.7 → 1.05 ms; class priorities 2.4 → 2.2 ms; 30-student progression 168 → 14.33 ms. Outputs equal for all four benchmarks. These timings are environment-dependent, not production measurements.
 - Round 2 expanded Chromium route parity passed (47622825582). Round 3 isolated browser and calculation parity status: [{"sha":"83f53f9cee489f40a68c257758ebf1b118f0ef79","runs":[{"id":47623914241,"status":"completed","conclusion":"success"}]},{"sha":"6bbf3de12c4f68e5d6214e16b40ee8787f7b5015","runs":[{"id":47624028815,"status":"in_progress","conclusion":null}]}]. Production unchanged; native backup notes merge remains a separate known defect.
+
+## Round 4 — declarative field composition
+
+- Source: 394465 → 394037 characters; cumulative reduction 10.31%.
+- Feedback sections and intervention fields now use shared declarations and a renderer; student fields use a shared renderer with explicit locked school ID. Form labels, hints, action handlers, validation and storage behavior intentionally unchanged.
+- Assessment editor composes setup, optional event context, collapsible setup, score import preview and grid directly; removed three historical wrappers. Growth action now composed directly.
+- 19 exact HTML checks across feedback versions/stages, student forms and growth route; 32 exact assessment editor HTML checks across KET/PET-style and YLE fixtures, locked/unlocked, event/non-event and disclosure states. Previous expanded Round 3 Chromium calculation parity passed (47624028815).
+- Round 4 browser runs: {"first":[{"id":47624867563,"status":"in_progress","conclusion":null}],"latest":[{"id":47624922328,"status":"in_progress","conclusion":null}]}. No production changes. This is initial declarative adoption, not a complete schema-driven application rewrite.
