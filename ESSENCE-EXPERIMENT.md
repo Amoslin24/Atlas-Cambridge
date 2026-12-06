@@ -38,3 +38,10 @@ Functional parity, data preservation and readability take priority over the stre
 - Assessment editor composes setup, optional event context, collapsible setup, score import preview and grid directly; removed three historical wrappers. Growth action now composed directly.
 - 19 exact HTML checks across feedback versions/stages, student forms and growth route; 32 exact assessment editor HTML checks across KET/PET-style and YLE fixtures, locked/unlocked, event/non-event and disclosure states. Previous expanded Round 3 Chromium calculation parity passed (47624028815).
 - Round 4 browser runs: {"first":[{"id":47624867563,"status":"in_progress","conclusion":null}],"latest":[{"id":47624922328,"status":"in_progress","conclusion":null}]}. No production changes. This is initial declarative adoption, not a complete schema-driven application rewrite.
+
+## Round 4 verification and preview release gate — 2026-12-06
+
+- Latest Round 4 Chromium workflow completed successfully: https://github.com/Amoslin24/Atlas-Cambridge/actions/runs/47624922328 (tested application commit `1b49cb91416b048d3784ba9cef4874e2f3c60f10`). This confirms the workflow's synthetic browser regression and parity checks, not real student-data acceptance.
+- An interactive public preview must use a separate origin or a fully verified independent storage namespace, including all recovery and backup keys. Start with synthetic records only; no automatic import, migration, or writes to Classic. Verify reload, backup/restore and both mobile and desktop before advertising a preview URL.
+- Next architecture target: declarative route and feature registry, with explicit access to state, reusable view contracts and unchanged scoring semantics. Compare generated output and saved data against the immutable Classic baseline before counting any code reduction.
+- No experimental Pages URL is verified yet. Do not present the Classic URL as the experiment; keep production main unchanged.
