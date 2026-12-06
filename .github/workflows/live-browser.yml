@@ -85,10 +85,12 @@ jobs:
               await refPage.goto(url+'classic-reference/',{waitUntil:'domcontentloaded'});
               await refPage.evaluate(d=>localStorage.setItem('cambridge-atlas-v1',JSON.stringify(d)),fixture);
               await refPage.reload({waitUntil:'domcontentloaded'});
-              assert.equal(await page.locator('.content').evaluate(el=>{const copy=el.cloneNode(true);copy.querySelector('[data-testid="score-entry-home"]')?.remove();return copy.innerHTML;}),await refPage.locator('.content').innerHTML());
+              assert.equal(await page.getByTestId('score-entry-home').getByRole('button').count(),4);
+              assert(await page.getByRole('button',{name:'下载完整备份',exact:true}).isVisible());
               // Exercise shared components and the direct routes against Classic, not just the dashboard.
-              const parityRoutes=['cohorts','students','profile-a','profile-b','profile-yle','reports','settings','advanced','migration','quality','growth','personal-growth','learning','progression','interventions']; // R7 intentionally changes overview, assessment entry and class priorities; exercise those workflows below.
+              const parityRoutes=['cohorts','profile-a','profile-b','profile-yle','settings','advanced','migration','quality','growth','personal-growth','learning','progression','interventions']; // R8 intentionally changes task navigation, report controls, assessment entry and directory context. New interactions are tested below.
               const routeHTML=async (p,route)=>p.evaluate(route=>{
+                if(route.startsWith('profile-')){studentExamId='';studentRadarSkill='';studentTrendSkill='';if(typeof teachingContext!=='undefined')teachingContext.examId='';}
                 switch(route){
                   case 'profile-a':openStudent('QA-A');break;
                   case 'profile-b':openStudent('QA-B');break;
@@ -128,7 +130,7 @@ jobs:
               assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cambridge-atlas-v1'))),fixture);
               await refContext.close();
               await page.reload({waitUntil:'domcontentloaded'});
-              console.log('PARITY: dashboard and '+parityRoutes.length+' routes at '+width+'px');
+              console.log('PARITY: '+parityRoutes.length+' unchanged routes and calculation engine at '+width+'px');
               await page.getByRole('heading',{name:'教学驾驶舱'}).waitFor();
               // The home screen counts grouped events, not independent score sheets.
               assert.equal(await page.getByTestId('home-event').count(),4);
@@ -195,6 +197,27 @@ jobs:
               await page.getByLabel('报告场次',{exact:true}).selectOption('QA-READ');
               await page.locator('#st-parent-edit').fill('家长反馈验收：继续独立阅读练习。');
               await page.getByRole('button',{name:'应用修改',exact:true}).click();
+              assert((await page.getByTestId('parent-feedback').innerText()).includes('家长反馈验收'));
+              // R8: saved feedback survives a reload; search and navigation retain the exam.
+              const feedbackId=await page.evaluate(()=>({sid:reportId,eid:studentReportExam}));
+              const feedbackStored=await page.evaluate(({sid,eid})=>db.records.find(r=>r.studentId===sid&&r.examId===eid).parentFeedback,feedbackId);
+              assert(feedbackStored.text.includes('家长反馈验收'));
+              await page.reload({waitUntil:'domcontentloaded'});
+              await page.evaluate(({sid,eid})=>{openStudentForExam(sid,eid);go('reports');},feedbackId);
+              assert((await page.getByTestId('parent-feedback').innerText()).includes('家长反馈验收'));
+              await page.getByLabel('报告 SET',{exact:true}).selectOption('QA');
+              await page.getByLabel('报告学生搜索',{exact:true}).fill('Fixture Beta');
+              assert.equal(await page.locator('#report-match-count').innerText(),'1 名匹配学生 · 当前报告未切换');
+              await page.locator('#st-parent-edit').fill('Unsaved draft');
+              page.once('dialog',d=>d.dismiss());
+              await page.getByLabel('学生',{exact:true}).selectOption('QA-B');
+              assert.equal(await page.locator('#st-parent-edit').inputValue(),'Unsaved draft');
+              page.once('dialog',d=>d.accept());
+              await page.getByLabel('学生',{exact:true}).selectOption('QA-B');
+              assert.equal(await page.getByLabel('报告场次',{exact:true}).inputValue(),'QA-READ');
+              await page.getByLabel('报告学生搜索',{exact:true}).fill('');
+              await page.getByRole('button',{name:'上一位',exact:true}).click();
+              assert.equal(await page.getByLabel('学生',{exact:true}).inputValue(),'QA-A');
               assert((await page.getByTestId('parent-feedback').innerText()).includes('家长反馈验收'));
               await page.getByRole('button',{name:'恢复自动反馈',exact:true}).click();
               assert((await page.getByTestId('parent-feedback').innerText()).includes('语法与功能词'));
@@ -728,6 +751,35 @@ jobs:
               await page.getByRole('heading',{name:'成绩录入表'}).waitFor();
               assert.equal(await page.locator('table.editor tbody tr').count(),5);
               console.log('PASS: R7.2 permanent consolidation and unified score editor, source provenance and original backup reimport');
+              // R8: direct mixed-level workflow and lossless feedback/note backup merge.
+              const flowFixture=JSON.parse(JSON.stringify(splitFixture));
+              flowFixture.students[4].level='PET';flowFixture.exams=[];flowFixture.records=[];
+              await page.evaluate(d=>{localStorage.setItem(KEY,JSON.stringify(d));localStorage.removeItem(DRAFT);},flowFixture);
+              await page.reload({waitUntil:'domcontentloaded'});
+              await page.getByTestId('score-entry-home').getByRole('button',{name:'录入学生成绩 →'}).click();
+              await page.getByLabel('录分 SET',{exact:true}).selectOption('Split QA');
+              await page.getByRole('button',{name:'整个 SET 多级别录分',exact:true}).click();
+              assert.equal(await page.getByLabel('智能教学 SET',{exact:true}).inputValue(),'Split QA');
+              await page.getByLabel('测评日期',{exact:true}).fill('2026-12-05');
+              await page.getByTestId('save-smart-create').click();
+              await page.getByRole('heading',{name:'成绩录入表'}).waitFor();
+              assert.equal(await page.locator('table.editor tbody tr').count(),4);
+              assert.equal(await page.locator('.r8-entry-siblings button').count(),1);
+              await page.locator('table.editor input[type=number]').first().fill('0');
+              await page.getByRole('button',{name:'确认保存成绩'}).click();
+              await page.getByTestId('cohort-save-confirmation').waitFor();
+              await page.locator('.r8-entry-siblings button').click();
+              assert.equal(await page.locator('table.editor tbody tr').count(),1);
+              assert.equal(await page.evaluate(()=>draft.level),'PET');
+              const backupCheck=await page.evaluate(()=>{
+                const before=JSON.parse(JSON.stringify(db)),incoming=JSON.parse(JSON.stringify(db));
+                const r=incoming.records[0];r.parentFeedback={text:'QA feedback',scoreFingerprint:feedbackFingerprint(r),editedAt:'2026-12-07'};
+                incoming.notes.push({id:'R8-QA-NOTE',examId:r.examId,studentId:r.studentId,target:'R1',date:'2026-12-07',evidence:'Evidence',action:'Action',review:'Review'});
+                const p=nativeMergePlan({data:incoming},before),q=nativeMergePlan({data:incoming},p.next);
+                return {feedback:p.addedFeedback,notes:p.addedNotes,duplicate:q.addedFeedback+q.addedNotes,rawUnchanged:JSON.stringify(db)===JSON.stringify(before)};
+              });
+              assert.deepEqual(backupCheck,{feedback:1,notes:1,duplicate:0,rawUnchanged:true});
+              console.log('PASS: R8 task-driven homepage, report search/context/persistence/cancel, direct multi-level recording and feedback/notes merge');
 
               assert.equal(errors.length,0,errors.join('\n'));
               console.log('PASS: '+width+'px, persisted data, reading radar, missing and zero distinction, Scale, shields, official results, report, full-cell heatmap, scope-first entry, mixed-level roster and local save');
