@@ -154,12 +154,34 @@ const sets=()=>[...new Set([...db.students.map(s=>s.set),...db.exams.map(e=>e.se
 function save(){if(loadError){toast('请先在设置中恢复备份或创建空白工作区');return false;}try{if(localStorage.getItem(KEY)!==persistedBase){toast('另一个页面已更新数据。请先备份未保存内容并重新加载，未覆盖已有数据。');return false;}validateDB(db);let payload=JSON.stringify(db);localStorage.setItem(KEY,payload);persistedBase=payload;return true;}catch(e){toast('未能保存：'+e.message);return false;}}
 function commit(next){const old=db;db=next;if(!save()){db=old;return false;}return true;}
 function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',3500);}
-function go(p){page=p;viewMode='list';render();window.scrollTo(0,0);}
+function go(p){ROUTES[p]?.enter?.();page=p;viewMode='list';render();window.scrollTo(0,0);}
 function chooseSet(s){cohortSavedId='';cohortLevelFilter='';selection.set=s;selection.exam=examsFor(s)[0]?.id||'';selection.skill='R';render();}
 function chooseExam(id){cohortSavedId='';selection.exam=id;selection.skill='R';render();}
 function openStudent(id){studentOpenPanels.clear();selection.student=id;selection.level=student(id)?.level||'KET';page='students';viewMode='profile';render();window.scrollTo(0,0);}
-const nav=[['overview','总览'],['assess','测评'],['cohorts','班级'],['students','学生'],['reports','报告'],['settings','设置']];
-function render(){const title=nav.find(x=>x[0]===page)[1];$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><div class="brand"><div class="mark">A.</div><div><strong>atlas.</strong><small>CAMBRIDGE WORKSPACE · 1.12.4</small></div></div><div class="navlabel">WORKSPACE</div>${nav.map(([n,l])=>`<button class="nav ${page===n?'active':''}" onclick="go('${n}')">${svg(n)}<span>${l}</span></button>`).join('')}<div class="bottom"><span class="dot"></span>本机工作区<br><small style="color:#8fa5bd">${db.demo?'演示数据 · 非真实学生':'Private · browser storage'}</small></div></aside><main class="main"><header class="top"><div class="mobilebrand">atlas.</div><span class="path">Workspace / ${title}</span><div class="row"><span class="pill ${db.demo?'warn':'good'}">${db.demo?'DEMO':'LOCAL'}</span><input id="globalSearch" aria-label="全局学生搜索" placeholder="搜索学生…" oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape')document.querySelector('.searchresults').style.display='none'"><div class="searchresults"></div></div></header><div class="content">${loadError?`<div class="notice">${esc(loadError)}</div>`:''}${({overview,assess,cohorts,students,reports,settings})[page]()}</div></main></div>`;}
+// One declaration owns navigation, view selection, guards and render lifecycle.
+const ROUTES={
+ overview:{label:'总览',main:()=>overview()},
+ assess:{label:'测评',main:()=>assess(),views:{
+  editor:{show:()=>editor(),when:()=>!!draft},papers:()=>paperHistoryPage(),
+  'paper-edit':()=>paperEditPage(),'event-edit':()=>eventEditPage(),
+  'smart-create':()=>smartCreatePage(),'workbook-import':()=>workbookImportPage()
+ },after:()=>{if(viewMode==='editor')updateStatus();}},
+ cohorts:{label:'班级',main:()=>cohorts(),views:{
+  growth:()=>growthPage(),interventions:()=>ivPage(),'intervention-edit':()=>ivEditPage(),
+  'learning-intelligence':()=>liPage(),'class-teaching-priorities':()=>cpPage(),'set-readiness':()=>srPage()
+ }},
+ students:{label:'学生',main:()=>studentDirectory(),views:{
+  'roster-import':()=>rosterImportPage(),'student-edit':()=>studentEditPage(),
+  'level-edit':()=>levelEditorPage(),'archived-students':()=>archivedStudentsPage(),
+  profile:{when:()=>!!student(selection.student),show:()=>profile(student(selection.student))}
+ }},
+ reports:{label:'报告',main:()=>reports()},
+ settings:{label:'设置',main:()=>settings(),mode:()=>settingsView,enter:()=>{settingsView='basic';},views:{
+  migration:()=>migrationPage(),quality:()=>qualityPage(),'quality-set':()=>qualitySetPage()
+ }}
+};
+function routeContent(route){const views=route.views,mode=route.mode?route.mode():viewMode;const view=views&&Object.hasOwn(views,mode)?views[mode]:null;return typeof view==='function'?view():view&&view.when()?view.show():route.main();}
+function renderShell(route){const title=route.label;$('#app').innerHTML=`<div class="shell"><aside class="sidebar"><div class="brand"><div class="mark">A.</div><div><strong>atlas.</strong><small>CAMBRIDGE WORKSPACE · 1.12.4</small></div></div><div class="navlabel">WORKSPACE</div>${Object.entries(ROUTES).map(([n,{label:l}])=>`<button class="nav ${page===n?'active':''}" onclick="go('${n}')">${svg(n)}<span>${l}</span></button>`).join('')}<div class="bottom"><span class="dot"></span>本机工作区<br><small style="color:#8fa5bd">${db.demo?'演示数据 · 非真实学生':'Private · browser storage'}</small></div></aside><main class="main"><header class="top"><div class="mobilebrand">atlas.</div><span class="path">Workspace / ${title}</span><div class="row"><span class="pill ${db.demo?'warn':'good'}">${db.demo?'DEMO':'LOCAL'}</span><input id="globalSearch" aria-label="全局学生搜索" placeholder="搜索学生…" oninput="globalSearch(this.value)" onkeydown="if(event.key==='Escape')document.querySelector('.searchresults').style.display='none'"><div class="searchresults"></div></div></header><div class="content">${loadError?`<div class="notice">${esc(loadError)}</div>`:''}${routeContent(route)}</div></main></div>`;}
 let globalSearch;
 const head=(ey,t,d,a='')=>`<div class="heading"><div><div class="eyebrow">${ey}</div><h1>${t}</h1><p>${d}</p></div><div class="actions">${a}</div></div>`;
 const opt=(arr,v)=>arr.map(a=>{let [k,l]=Array.isArray(a)?a:[a,a];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('');const select=(arr,v,change,aria='筛选')=>`<select aria-label="${aria}" onchange="${change}">${opt(arr,v)}</select>`;
@@ -217,8 +239,6 @@ let cohortView='summary',cohortSavedId='';
 function setCohortView(v){if(['summary','detail','compare','followup'].includes(v)){cohortView=v;render();}}
 function cohortFollowup(e){let notes=db.notes.filter(n=>n.examId===e.id&&!n.studentId);return '<section class="panel"><div class="panelhead"><div><h2>教学跟进</h2><small>记录实际观察、针对性练习与复测</small></div><button data-id="'+esc(e.id)+'" onclick="addNote(this.dataset.id,\'\')">＋ 新增记录</button></div>'+(notes.map(n=>'<div class="statline"><div class="row between"><strong>'+esc(n.target||'教学观察')+'</strong><small>'+esc(n.date)+'</small></div><p>'+esc(n.evidence)+'</p><small>下一步：'+esc(n.action)+' · 复核：'+esc(n.review||'未定')+'</small></div>').join('')||'<div class="empty">尚无教师确认的教学记录。</div>')+'</section>';}
 function cohorts(){
- const routes={growth:growthPage,interventions:ivPage,'intervention-edit':ivEditPage,'learning-intelligence':liPage,'class-teaching-priorities':cpPage,'set-readiness':srPage};
- if(routes[viewMode])return routes[viewMode]();
  if(!sets().includes(selection.set))selection.set=sets()[0]||'';
  let ex=examsFor(selection.set).filter(x=>!cohortLevelFilter||x.level===cohortLevelFilter),e=ex.find(x=>x.id===selection.exam)||ex[0];
  if(e)selection.exam=e.id;
@@ -354,7 +374,6 @@ let studentScoreCard;
 function studentParts(e,sid){let fs=recordedFields(e,sid);if(!fs.length)return '<div class="empty">本场没有可展示的已录成绩。</div>';return '<div class="student-parts">'+fs.map(f=>'<div class="student-part"><small>'+esc(f.label)+'</small><strong>'+esc(e.kind==='official'?fmt(f.raw,YLE(e.level)?' / 5 盾':' Scale'):f.raw+' / '+f.max)+'</strong><small>'+esc(e.kind==='official'?'正式成绩':(f.questions==null?'量表评分':f.questions+' 题')+' · '+round(f.raw/f.max*100)+'%')+'</small></div>').join('')+'</div>';}
 function studentTrend(e,sid,all){let ms=measuredSkills(e,sid);let s=ms.find(x=>x.id===studentTrendSkill)||ms[0];studentTrendSkill=s?.id||'';if(!s)return '<div class="empty">本场尚无完整技能分，已录题段仍显示在成绩详情。</div>';let series=all.filter(x=>comparableSkill(x,e,s.id)).reverse().map(x=>{let v=measuredSkills(x,sid).find(y=>y.id===s.id);return v?{label:x.date.slice(5),v:v.value}:null;}).filter(Boolean);return '<div class="strip">'+select(ms.map(x=>[x.id,x.label]),s.id,'studentTrendSkill=this.value;render()','趋势技能')+'</div>'+(series.length>=2?trend(series,e.kind==='official'?(YLE(e.level)?'shields':'Scale'):'%'):'<div class="student-score"><small>当前 '+esc(s.label)+'</small><strong>'+esc(fmt(s.value,studentLabel(e,s)))+'</strong><small>只有 '+series.length+' 次同口径有效记录，暂不计算增长率。</small></div>')+'<p class="student-scope sectiongap">只比较同级别、同记录类型、同评分结构的完整技能。不同试卷难度可能影响变化。</p>';}
 let studentDirectory;
-students=function(){const routes={'roster-import':rosterImportPage,'student-edit':studentEditPage,'level-edit':levelEditorPage,'archived-students':archivedStudentsPage};if(routes[viewMode])return routes[viewMode]();return viewMode==='profile'&&student(selection.student)?profile(student(selection.student)):studentDirectory();};
 
 
 /* 1.6 product acceptance: evidence is shown without requiring a full exam. */
@@ -663,7 +682,6 @@ function eventRow(g){
  return '<div class="event-row" data-testid="assessment-event" data-event-key="'+esc(g.key)+'"><div class="event-summary">'+(eventManage?'<input type="checkbox" class="event-manage-check" data-key="'+esc(g.key)+'" aria-label="选择场次 '+esc(g.name)+'" '+(eventSelected.has(g.key)?'checked ':'')+'onchange="selectEvent(this.dataset.key,this.checked)">':'')+'<button class="event-toggle" aria-expanded="'+expanded+'" data-key="'+esc(g.key)+'" onclick="toggleEvent(this.dataset.key)"><svg class="event-chevron '+(expanded?'expanded':'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span class="event-calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></span><span class="event-name"><strong>'+esc(g.name)+'</strong><small>'+esc(g.students+' 名学生 · '+g.exams.length+' 个 SET / 级别')+'</small></span></button><div class="event-coverage"><strong>'+c.complete+'/'+n+'</strong><small>本场已录齐（人次）</small><div class="mini-track"><i style="width:'+(n?Math.round(c.complete/n*100):0)+'%"></i></div></div><button class="event-edit-action" data-key="'+esc(g.key)+'" onclick="eventTitleEdit(this.dataset.key)">编辑</button></div>'+(expanded?eventDetail(g):'')+'</div>';
 }
 assess=function(){
- if(viewMode==='editor'&&draft)return editor();if(viewMode==='papers')return paperHistoryPage();if(viewMode==='paper-edit')return paperEditPage();if(viewMode==='event-edit')return eventEditPage();if(viewMode==='smart-create')return smartCreatePage();if(viewMode==='workbook-import')return workbookImportPage();
  let all=assessmentEvents(),q=assessmentSearch.trim().toLowerCase(),list=all.filter(g=>(filterKind==='all'||g.kinds.includes(filterKind))&&(!q||[g.name,eventDate(g),...g.exams.flatMap(e=>[e.name,e.set,e.level,e.source])].filter(Boolean).join(' ').toLowerCase().includes(q)));
  let headActions='<button onclick="openPaperHistory()">试卷使用记录</button>'+(existingDraft()?'<button onclick="resume()">恢复草稿</button>':'')+'<button onclick="newExam()">＋ 新建测评</button><button class="primary" onclick="openSmartCreate()">＋ 按 SET 创建测评</button>';
  let manage=eventManage?'<div class="event-manage"><span class="muted">已选择 '+eventSelected.size+' 个场次 · 仅在确认是同一次测试时合并</span><button class="primary" onclick="mergeAssessmentEvents()" '+(eventSelected.size<2?'disabled':'')+'>合并为同一场测试</button><button onclick="toggleEventManage()">取消</button></div>':'';
@@ -784,12 +802,10 @@ function openSettingsView(v){settingsView=v;render();window.scrollTo(0,0);}
 function settingRow(title,desc,action,handler,cls=''){return '<div class="setting-row"><div><strong>'+esc(title)+'</strong>'+(desc?'<small>'+esc(desc)+'</small>':'')+'</div><button class="'+esc(cls)+'" onclick="'+esc(handler)+'">'+esc(action)+'</button></div>';}
 function replaceRecoveryPanel(p){return p?'<section class="panel" data-testid="replace-recovery"><div class="panelhead"><h2>覆盖前备份</h2><button onclick="exportReplaceRecovery()">下载覆盖前备份</button></div><p class="muted">'+esc(p.date.slice(0,16).replace('T',' '))+' · '+p.data.students.length+' 名学生 · '+p.data.records.length+' 条成绩。可通过恢复 JSON 备份恢复。</p></section>':'';}
 settings=function(){
- const routes={migration:migrationPage,quality:qualityPage,'quality-set':qualitySetPage};if(routes[settingsView])return routes[settingsView]();
  let p=readRosterSnapshot(),audit=Array.isArray(db.audit)?db.audit:[],recovery=replaceRecoveryPanel(getReplaceSnapshot());
  if(settingsView==='advanced')return head('SETTINGS','高级设置','维护与评分参考。','<button onclick="openSettingsView(\'basic\')">返回设置</button>')+'<div class="settings-clean">'+recovery+'<section class="panel"><h2>恢复</h2>'+(p?settingRow('名单恢复点','恢复上次更新前的学生资料，保留之后的成绩。','恢复上次更新前的学生资料','rollbackRoster()'):'<p class="muted">暂无名单恢复点。</p>')+'</section><details class="panel" data-testid="settings-reference"><summary>评分依据</summary><p class="muted">'+esc(RULE_VERSION)+'</p><p><a href="https://www.cambridgeenglish.org/Images/210434-converting-practice-test-scores-to-cambridge-english-scale-scores.pdf" target="_blank" rel="noopener">Cambridge Scale 换算指南</a> · <a href="https://cambridge.foleon.com/mock-test-toolkit/young-learners-mock-test-toolkit/action" target="_blank" rel="noopener">YLE Mock Test Toolkit</a></p>'+examStructureTable()+'<h3>YLE 模拟盾牌参考区间</h3><p class="muted">2–5 盾采用官方参考阈值，1 盾为推定；口语不自动换算。</p>'+dataTable(["级别","技能","满分","2–5 盾最低分"],Object.entries(YLE_MOCK_BANDS).flatMap(([l,o])=>Object.entries(o).map(([k,b])=>'<tr><td>'+esc(l)+'</td><td>'+esc(k)+'</td><td>'+b.max+'</td><td>'+b.thresholds.slice(1).join(' / ')+'</td></tr>')).join(''))+'</details><details class="panel"><summary>成绩修改记录</summary>'+(audit.length?''+dataTable(["时间","测评","变更"],[...audit].reverse().map(a=>'<tr><td>'+esc(String(a.date??'').slice(0,16))+'</td><td>'+esc(a.label)+'</td><td>'+esc(a.changed)+' 更新 / '+esc(a.removed)+' 清除</td></tr>').join(''))+'':'<p class="muted">暂无记录。</p>')+'</details><details class="panel settings-danger"><summary>重置工作区</summary>'+settingRow('创建空白工作区','替换所有当前数据，请先备份。','清空工作区','resetDB(false)','danger')+settingRow('恢复演示数据','用示例数据替换当前工作区。','恢复演示','resetDB(true)','danger')+'</details></div>';
  return head('SETTINGS','设置','管理名单、成绩及备份。')+'<div class="settings-clean" data-testid="settings-basic"><section class="panel"><h2>工作区</h2><p class="muted">'+(db.demo?'演示数据':'本地工作区')+' · '+db.students.length+' 名学生 · '+assessmentEvents().length+' 场测试</p><p class="muted">数据保存在当前浏览器，请定期下载备份。</p></section><section class="panel"><h2>学生与成绩</h2>'+settingRow('学生名单','批量调整当前名单与 SET','更新名单','openRosterImport()')+settingRow('导出名单','Excel 可打开的 CSV','导出','exportRoster()')+settingRow('导出成绩','全部历史成绩 CSV','导出','exportScores()')+'</section><section class="panel"><h2>备份与恢复</h2>'+settingRow('完整备份','保留学生、测评、成绩和教学记录','下载备份','exportBackup()')+settingRow('导入 / 恢复备份','选择 JSON 文件后，决定覆盖还是合并','选择文件',"$('#backupFile').click()")+'<input id="backupFile" class="file" type="file" accept=".json" onchange="restoreBackup(this)"></section><section class="panel"><h2>数据迁移</h2>'+settingRow('旧网站成绩','转换旧版 JSON 备份，先预览','迁移预览',"openSettingsView('migration')")+'</section>'+recovery+'<section class="panel"><h2>数据质量</h2>'+settingRow('数据质量中心','检查并修正缺失资料、分类和重复风险','打开质量中心',"openQuality()")+'</section><div class="settings-advanced-link"><button class="quiet" onclick="openSettingsView(\'advanced\')">高级设置 ›</button></div></div>';
 };
-const go196=go;go=function(p){if(p==='settings')settingsView='basic';go196(p);};
 
 
 /* 1.9.7 migration preview: never modify either working database. */
@@ -1953,8 +1969,7 @@ function srPage(){
  return header+'<div class="growth-workspace" data-testid="set-readiness">'+controls+summary+'<section class="panel"><div class="panelhead"><h2>学生表现与进阶挑战建议</h2><small>只读 · 不改 SET 或成绩</small></div>'+dataTable(["学生","当前推荐报考级别","正式考试成绩及推荐级别","最近测评级别","当前级别所选技能最近两次成绩","学习判断与下一步"],body)+''+(rows.length?'':'<p class="empty">暂无在校学生。</p>')+'</section></div>';
 }
 
-const oldRender=render;
-render=function(){try{withDataIndex(db,()=>{oldRender();if(page==='assess'&&viewMode==='editor')updateStatus();});}catch(e){console.error(e);let app=$('#app');if(app)app.innerHTML='<main style="padding:30px;max-width:740px;margin:auto"><h1>Atlas 无法加载当前页面</h1><p>原有成绩没有被清除。</p><p style="margin:12px 0">'+esc(e.message)+'</p><button onclick="page=\'settings\';viewMode=\'list\';render()">前往数据管理</button> <button onclick="exportBackup()">导出备份</button> <button onclick="location.reload()">重新加载</button></main>';}};
+function render(){try{withDataIndex(db,()=>{const route=ROUTES[page];renderShell(route);route.after?.();});}catch(e){console.error(e);let app=$('#app');if(app)app.innerHTML='<main style="padding:30px;max-width:740px;margin:auto"><h1>Atlas 无法加载当前页面</h1><p>原有成绩没有被清除。</p><p style="margin:12px 0">'+esc(e.message)+'</p><button onclick="page=\'settings\';viewMode=\'list\';render()">前往数据管理</button> <button onclick="exportBackup()">导出备份</button> <button onclick="location.reload()">重新加载</button></main>';}};
 render();
 
 </script></body></html>
