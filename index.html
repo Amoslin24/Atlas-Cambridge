@@ -219,13 +219,43 @@ function revokeCohortGroup(id){
  const g=cohortGroups(db.exams).find(x=>x.sheets.some(e=>e.id===id));
  if(g?.approved&&confirm('撤销同卷确认？原始成绩不会改变。')&&commit({...db,cohortGroupConfirmations:db.cohortGroupConfirmations.filter(x=>x!==g.fingerprint)})){cohortGroupSheet='';cpGroupSheet='';render();}
 }
+
+function consolidationPlan(d,id){
+ const g=cohortGroups(d.exams,d).find(g=>g.sheets.some(e=>e.id===id));
+ if(!g||g.sheets.length<2||!g.safe)throw Error('这些计分表不能安全合并：请先核对名单、评分结构和试卷。');
+ const ids=new Set(g.sheets.map(e=>e.id)),first=g.sheets[0];
+ if(d.notes.some(n=>ids.has(n.examId)||ids.has(n.intervention?.baseline?.examId)||ids.has(n.intervention?.retestId)||ids.has(n.intervention?.result?.post?.examId)))throw Error('存在关联教学记录，请保留原表并先核对历史教学证据。');
+ if(g.sheets.some(e=>e.mergedFrom))throw Error('已有归并历史，需先核对新增加的原始表。');
+ const scope=scopeInfo(first,dataIndex(d).examRecords(first.id)).ids;
+ const merged={...first,name:assessmentType(first),assessmentType:assessmentType(first),eventName:assessmentType(first),roster:g.sheets.flatMap(e=>e.roster),scope,source:g.sources[0]||'',standard:g.sheets.every(e=>e.standard)&&g.sources.length===1,mergedFrom:g.sheets.map(e=>({...e,roster:e.roster.map(r=>({...r}))})),mergedAt:new Date().toISOString()};
+ const next={...d,exams:d.exams.flatMap(e=>e.id===first.id?[merged]:ids.has(e.id)?[]:[e]),records:d.records.map(r=>ids.has(r.examId)?{...r,examId:first.id,originalExamId:r.examId}:r),cohortGroupConfirmations:(d.cohortGroupConfirmations||[]).filter(x=>x!==g.fingerprint)};
+ validateDB(next);
+ if(next.records.length!==d.records.length||next.students.length!==d.students.length||next.exams.length!==d.exams.length-g.sheets.length+1)throw Error('归并前后数量不一致。');
+ return {next,g,merged};
+}
+function consolidateCohortGroup(id){
+ if(loadError||existingDraft()){toast('请先保存或取消成绩草稿，再归并。');return;}
+ try{
+ const p=consolidationPlan(db,id);
+ if(!confirm('请确认：这 '+p.g.sheets.length+' 张表是同一次、同级别、同卷测评。将归并为一张 '+p.g.students+' 人计分表，全部原始分、缺考状态、历史名单与试卷来源保留。系统自动保存归并前完整备份。继续？'))return;
+ if(localStorage.getItem(KEY)!==persistedBase)throw Error('工作区已变化，请重新载入。');
+ const recovery={date:new Date().toISOString(),data:db};
+ localStorage.setItem(QUALITY_BACKUP,JSON.stringify(recovery));if(!readQualityBackup())throw Error('无法建立归并前备份，未修改成绩。');
+ if(commit(p.next)){cohortGroupSheet='';cpGroupSheet='';selection.exam=p.merged.id;selection.set=p.merged.set;cpState.eid=p.merged.id;render();toast('归并完成 · '+p.g.students+' 名学生 · 原始成绩完整保留');}
+ }catch(e){toast(e.message);}
+}
+function mergedHistory(e){
+ if(!Array.isArray(e.mergedFrom)||!e.mergedFrom.length)return '';
+ return '<details class="panel sectiongap"><summary>历史计分表与来源（'+e.mergedFrom.length+' 张）</summary>'+e.mergedFrom.map((x,i)=>'<p>'+esc(groupSheetLabel(x,i))+'</p>').join('')+'<button onclick="exportQualityBackup()">下载最近一次归并 / 数据整理前备份</button></details>';
+}
+
 function groupSheetLabel(e,i){return '计分表 '+(i+1)+' · '+e.roster.length+' 人 · '+(e.source||'试卷来源未记录');}
 function groupNotice(g,mode='cohort'){
- if(g.sheets.length===1)return '';
+ if(g.sheets.length===1)return mergedHistory(g.sheets[0]);
  const active=mode==='cp'?cpGroupSheet:cohortGroupSheet,change=mode==='cp'?"cpGroupSheet=this.value;render()":"cohortGroupSheet=this.value;selection.skill='R';render()";
  const reason=g.overlap?'学生名单有重叠，暂不合并统计。':!g.structure?'评分结构或技能范围不同，暂不合并统计。':g.sources.length>1?'存在不同试卷来源，暂不合并统计。':g.ready?'已确认可比。':'部分试卷来源或场次归属未核实。当前仅汇总已录原始分，不代表同卷可比的能力结论。';
  const label=active?'当前仅查看所选分表':g.safe?'已显示全部 '+g.students+' 名学生':'请选择原始计分表';
- return '<section class="panel sectiongap" data-testid="cohort-group"><div class="row wrap between"><div><strong>'+esc(label)+'</strong><p class="muted">'+esc(reason)+'</p></div>'+(!g.ready&&g.safe?'<button data-id="'+esc(g.id)+'" onclick="approveCohortGroup(this.dataset.id)">核实为同场同卷</button>':'')+'</div><details style="margin-top:10px" '+(!g.safe||active?'open':'')+'><summary>原始记录与核查 · '+g.sheets.length+' 张计分表</summary><div class="strip">'+select([['',g.safe?'查看全部学生':'选择原始计分表'],...g.sheets.map((e,i)=>[e.id,groupSheetLabel(e,i)])],active,change,'原始计分表')+(g.approved?'<button data-id="'+esc(g.id)+'" onclick="revokeCohortGroup(this.dataset.id)">撤销同卷确认</button>':'')+'</div><div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px">'+g.sheets.map((e,i)=>'<button style="white-space:normal;text-align:left;max-width:100%" data-id="'+esc(e.id)+'" onclick="editExam(this.dataset.id)">录入 / 编辑 '+esc(groupSheetLabel(e,i))+'</button>').join('')+'</div></details></section>';
+ return '<section class="panel sectiongap" data-testid="cohort-group"><div class="row wrap between"><div><strong>'+esc(label)+'</strong><p class="muted">'+esc(reason)+'</p></div>'+(g.safe?'<button class="primary" data-id="'+esc(g.id)+'" onclick="consolidateCohortGroup(this.dataset.id)">归并为一张计分表</button>':'')+(!g.ready&&g.safe?'<button data-id="'+esc(g.id)+'" onclick="approveCohortGroup(this.dataset.id)">仅核实同卷</button>':'')+'</div><details style="margin-top:10px" '+(!g.safe||active?'open':'')+'><summary>原始记录与核查 · '+g.sheets.length+' 张计分表</summary><div class="strip">'+select([['',g.safe?'查看全部学生':'选择原始计分表'],...g.sheets.map((e,i)=>[e.id,groupSheetLabel(e,i)])],active,change,'原始计分表')+(g.approved?'<button data-id="'+esc(g.id)+'" onclick="revokeCohortGroup(this.dataset.id)">撤销同卷确认</button>':'')+'</div><div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px">'+g.sheets.map((e,i)=>'<button style="white-space:normal;text-align:left;max-width:100%" data-id="'+esc(e.id)+'" onclick="editExam(this.dataset.id)">录入 / 编辑 '+esc(groupSheetLabel(e,i))+'</button>').join('')+'</div></details></section>';
 }
 function openScoreEntry(set='',level=''){entrySet=sets().includes(set)?set:'';entryLevel=levels.includes(level)?level:'';page='assess';viewMode='score-entry';render();window.scrollTo(0,0);}
 function scoreEntryPage(){
@@ -233,7 +263,7 @@ function scoreEntryPage(){
  return head('SCORE ENTRY','录入学生成绩','选择已有测评直接录分或导入 Excel，也可以新建测评。','<button onclick="go(\'overview\')">返回首页</button>')+
  '<section class="panel"><h2>新建测评</h2><p class="muted">单一级别或同一 SET 多级别，按实际情况选择。</p><div class="row wrap"><button class="primary" onclick="newExam()">＋ 新建测评并录分</button><button onclick="openSmartCreate()">按 SET 批量创建测评</button>'+(existingDraft()?'<button onclick="resume()">继续未保存草稿</button>':'')+'</div></section>'+
  '<section class="panel sectiongap"><h2>已有测评 · 直接录分 / 导入 Excel</h2><div class="strip">'+select([['','全部 SET'],...sets()],entrySet,"entrySet=this.value;entryLevel='';render()",'录分 SET')+select([['','全部级别'],...levels],entryLevel,"entryLevel=this.value;render()",'录分级别')+'</div>'+
- (groups.length?groups.map(g=>'<div class="home-action-row"><div><strong>'+esc(examDisplay(g.sheets[0])+' · '+g.sheets[0].set+' · '+g.sheets[0].level)+'</strong><small>'+g.students+' 名学生'+(g.sheets.length>1?' · '+g.sheets.length+' 张原始计分表':'')+'</small></div><div class="row wrap">'+g.sheets.map((e,i)=>'<div><small>'+ (g.sheets.length>1?esc(groupSheetLabel(e,i)):'')+'</small><button data-id="'+esc(e.id)+'" onclick="editExam(this.dataset.id)">直接录分</button> <button data-id="'+esc(e.id)+'" onclick="openWorkbookImport(this.dataset.id)">导入 Excel</button></div>').join('')+'</div></div>').join(''):'<p class="muted">没有符合条件的测评。</p>')+'</section>';
+ (groups.length?groups.map(g=>'<div class="home-action-row"><div><strong>'+esc(examDisplay(g.sheets[0])+' · '+g.sheets[0].set+' · '+g.sheets[0].level)+'</strong><small>'+g.students+' 名学生'+(g.sheets.length>1?' · '+g.sheets.length+' 张原始计分表':'')+'</small>'+(g.sheets.length>1&&g.safe?'<button class="primary" data-id="'+esc(g.id)+'" onclick="consolidateCohortGroup(this.dataset.id)">归并为一张计分表</button>':'')+'</div><div class="row wrap">'+g.sheets.map((e,i)=>'<div><small>'+ (g.sheets.length>1?esc(groupSheetLabel(e,i)):'')+'</small><button data-id="'+esc(e.id)+'" onclick="editExam(this.dataset.id)">直接录分</button> <button data-id="'+esc(e.id)+'" onclick="openWorkbookImport(this.dataset.id)">导入 Excel</button></div>').join('')+'</div></div>').join(''):'<p class="muted">没有符合条件的测评。</p>')+'</section>';
 }
 
 // Shared view primitives. Callers supply trusted markup with dynamic text escaped.
@@ -283,7 +313,7 @@ function setAbsent(i,b){let r=rowAt(i);if(b&&Object.values(r.scores).some(v=>v!=
 function cellKey(e,i,j){let m={ArrowUp:[-1,0],ArrowDown:[1,0],Enter:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(!m)return;let next=$(`[data-row="${i+m[0]}"][data-col="${j+m[1]}"]`);if(next&&!next.disabled){e.preventDefault();next.focus();next.select();}}
 function pasteGrid(e,i,j){let t=e.clipboardData.getData('text');if(!/[\t\n]/.test(t))return;e.preventDefault();let fs=visibleFields(),lines=t.replace(/\r?\n$/,'').split(/\r?\n/).map(l=>l.split('\t'));let errors=[];for(let [r,line] of lines.entries())for(let [c,v] of line.entries()){let f=fs[j+c],s=draft.roster[i+r];if(!f||!s||rowAt(i+r).absent||v.trim()!==''&&!valid(f,Number(v)))errors.push(`${r+1}:${c+1}`);}if(errors.length){toast('粘贴未应用：范围或分值无效 '+errors.slice(0,4).join(', '));return;}entryUndo=JSON.stringify(draft.rows);lines.forEach((l,r)=>l.forEach((v,c)=>rowAt(i+r).scores[fs[j+c].id]=v.trim()===''?null:Number(v)));persistDraft();render();}
 let updateStatus;
-function saveExam(){if(!draft.name.trim()||!draft.date){toast('请选择考试类型和日期');return;}let saved=exam(draft.id);let e={...draft,assessmentType:assessmentType(draft),source:saved?saved.source:(draft.source||''),standard:saved?!!saved.standard:!!draft.standard};if(draft.new&&!e.eventId)e.eventId='event:'+uid();delete e.rows;delete e.new;delete e.rosterIds;let rs=[];try{for(let s of e.roster){let r=draft.rows[s.id];if(!r||!r.absent&&!Object.values(r.scores).some(v=>v!=null))continue;let result={...(record(e,s.id)||{}),examId:e.id,studentId:s.id,absent:!!r.absent,scores:r.absent?{}:Object.fromEntries(Object.entries(r.scores).filter(([k,v])=>v!=null))};calculate(e,result);rs.push(result);}}catch(err){toast(err.message);return;}if(!rs.length){toast('至少录入一项成绩或缺考');return;}let before=db.records.filter(r=>r.examId===e.id),changed=rs.filter(x=>JSON.stringify(before.find(y=>y.studentId===x.studentId))!==JSON.stringify(x)).length,removed=before.filter(x=>!rs.some(y=>y.studentId===x.studentId)).length;if(removed&&!confirm('本次将清除 '+removed+' 名学生原有成绩。确定保存？'))return;let next={...db,exams:[...db.exams.filter(x=>x.id!==e.id),e],records:[...db.records.filter(r=>r.examId!==e.id),...rs],audit:[...(Array.isArray(db.audit)?db.audit:[]),{date:new Date().toISOString(),type:draft.new?'create':'edit',examId:e.id,label:e.name,changed,removed}].slice(-200)};if(commit(next)){entryUndo=null;try{localStorage.removeItem(DRAFT)}catch{}cohortView='summary';cohortSavedId=e.id;cohortLevelFilter='';selection.set=e.set;selection.exam=e.id;page='cohorts';viewMode='list';render();window.scrollTo(0,0);toast('成绩已保存');}}
+function saveExam(){if(!draft.name.trim()||!draft.date){toast('请选择考试类型和日期');return;}let saved=exam(draft.id);let e={...draft,assessmentType:assessmentType(draft),source:saved?saved.source:(draft.source||''),standard:saved?!!saved.standard:!!draft.standard};if(draft.new&&!e.eventId)e.eventId='event:'+uid();if(draft.new&&db.exams.some(x=>cohortGroupKey(x)===cohortGroupKey(e))&&!confirm('已有同日期、同 SET、同级别、同考试类型的计分表。若是同一次测评，请返回已有测评录分。仅在确为另一场考试时继续。'))return;delete e.rows;delete e.new;delete e.rosterIds;let rs=[];try{for(let s of e.roster){let r=draft.rows[s.id];if(!r||!r.absent&&!Object.values(r.scores).some(v=>v!=null))continue;let result={...(record(e,s.id)||{}),examId:e.id,studentId:s.id,absent:!!r.absent,scores:r.absent?{}:Object.fromEntries(Object.entries(r.scores).filter(([k,v])=>v!=null))};calculate(e,result);rs.push(result);}}catch(err){toast(err.message);return;}if(!rs.length){toast('至少录入一项成绩或缺考');return;}let before=db.records.filter(r=>r.examId===e.id),changed=rs.filter(x=>JSON.stringify(before.find(y=>y.studentId===x.studentId))!==JSON.stringify(x)).length,removed=before.filter(x=>!rs.some(y=>y.studentId===x.studentId)).length;if(removed&&!confirm('本次将清除 '+removed+' 名学生原有成绩。确定保存？'))return;let next={...db,exams:[...db.exams.filter(x=>x.id!==e.id),e],records:[...db.records.filter(r=>r.examId!==e.id),...rs],audit:[...(Array.isArray(db.audit)?db.audit:[]),{date:new Date().toISOString(),type:draft.new?'create':'edit',examId:e.id,label:e.name,changed,removed}].slice(-200)};if(commit(next)){entryUndo=null;try{localStorage.removeItem(DRAFT)}catch{}cohortView='summary';cohortSavedId=e.id;cohortLevelFilter='';selection.set=e.set;selection.exam=e.id;page='cohorts';viewMode='list';render();window.scrollTo(0,0);toast('成绩已保存');}}
 function dlFile(name,text,type='text/plain'){let url=URL.createObjectURL(new Blob([text],{type}));let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const csvCell=x=>'"'+String(x??'').replace(/"/g,'""')+'"';const csvRows=a=>'\ufeff'+a.map(r=>r.map(csvCell).join(',')).join('\r\n');
 function downloadTemplate(){let fs=visibleFields();dlFile('atlas-score-template.csv',csvRows([['StudentID','Name','Absent',...fs.map(f=>f.id)],...draft.roster.map(s=>[s.id,student(s.id)?.name||'',draft.rows[s.id]?.absent?'1':'',...fs.map(f=>draft.rows[s.id]?.scores[f.id]??'')])]),'text/csv;charset=utf-8');}
@@ -971,7 +1001,7 @@ function migrationMergePlan(p,current){
  }
  for(let e of p.data.exams)sourceMap.set(e.id,e);
  let refs=new Map();for(let rr of next.records)if(rr.legacyRef){if(refs.has(rr.legacyRef))throw Error('当前工作区存在重复迁移标识');refs.set(rr.legacyRef,rr);}
- let sheetRefs=new Map();for(let e of next.exams)if(e.legacySheet){if(sheetRefs.has(e.legacySheet))throw Error('当前工作区存在重复迁移场次');sheetRefs.set(e.legacySheet,e);}
+ let sheetRefs=new Map();for(let e of next.exams){for(const x of [e,...(e.mergedFrom||[])])if(x.legacySheet){if(sheetRefs.has(x.legacySheet)&&sheetRefs.get(x.legacySheet)!==e)throw Error('当前工作区存在重复迁移场次');sheetRefs.set(x.legacySheet,e);}}
  const sameBasis=(a,b)=>a.date===b.date&&a.level===b.level&&a.kind===b.kind&&a.set===b.set&&(a.speakingMax??null)===(b.speakingMax??null)&&String(a.source||'').trim()===String(b.source||'').trim();
  for(let rr of p.data.records){
   let e=sourceMap.get(rr.examId),sid=sidMap.get(rr.studentId),s=p.data.students.find(x=>x.id===rr.studentId),name=s?.name||rr.studentId,label=e.date+' · '+e.level+' · '+e.set;
@@ -985,7 +1015,7 @@ function migrationMergePlan(p,current){
    issue(name,label,'同日同级别已有成绩，可能重复或属于不同试卷；未覆盖');continue;
   }
   let target=sheetRefs.get(e.legacySheet);
-  if(target&&!sameBasis(target,e)){issue(name,label,'已迁移场次的日期、来源或评分结构发生变化');continue;}
+  if(target&&!sameBasis(target,e)&&!(target.mergedFrom||[]).some(x=>x.legacySheet===e.legacySheet&&sameBasis(x,e))){issue(name,label,'已迁移场次的日期、来源或评分结构发生变化');continue;}
   if(!target){let candidates=next.exams.filter(x=>!x.legacySheet&&sameBasis(x,e)&&!!String(e.source||'').trim());if(candidates.length>1){issue(name,label,'多个现有场次符合，需人工核对');continue;}
    // Do not modify an existing non-migrated roster: keep imported sheet separate.
    let id='import:'+encodeURIComponent(e.legacySheet);if(destMap.has(id)){issue(name,label,'场次 ID 冲突');continue;}
@@ -1185,8 +1215,8 @@ function nativeMergePlan(p,current){
  for(let s of p.data.students){let matches=next.students.filter(x=>x.id===s.id||s.schoolId&&x.schoolId===s.schoolId);
   if(matches.length>1){issue(s.name,'学生资料','学校学号与内部身份冲突');continue;}
   let t=matches[0];if(t){if(t.schoolId&&s.schoolId&&t.schoolId!==s.schoolId||!schoolNamesMatch(t,{name:s.name,chineseName:s.chineseName||splitBilingual(s.name).chineseName,englishName:s.englishName||splitBilingual(s.name).englishName})){issue(s.name,'学生资料','身份或姓名冲突，未覆盖');continue;}r.matchedStudents++;sidMap.set(s.id,t.id);}else{next.students.push({...s});sidMap.set(s.id,s.id);r.addedStudents++;}}
- for(let e of p.data.exams){let roster=e.roster.map(s=>({...s,id:sidMap.get(s.id)}));if(roster.some(s=>!s.id)||new Set(roster.map(s=>s.id)).size!==roster.length){issue(e.name,e.date,'有学生身份未确认，未合并场次');continue;}let t=next.exams.find(x=>x.id===e.id);
-  if(t){let norm=x=>JSON.stringify([x.date,x.level,x.kind,x.set,x.source||'',x.speakingMax??null,fields(x).map(f=>[f.id,f.max,f.min,f.step]),x.scope||null]);if(norm(t)!==norm(e)||JSON.stringify(t.roster)!==JSON.stringify(roster)){issue(e.name,e.date,'已有场次的计分结构或名单不同，未覆盖');continue;}}
+ for(let e of p.data.exams){let roster=e.roster.map(s=>({...s,id:sidMap.get(s.id)}));if(roster.some(s=>!s.id)||new Set(roster.map(s=>s.id)).size!==roster.length){issue(e.name,e.date,'有学生身份未确认，未合并场次');continue;}let t=next.exams.find(x=>x.id===e.id||(x.mergedFrom||[]).some(y=>y.id===e.id));
+  if(t){let archived=(t.mergedFrom||[]).find(x=>x.id===e.id),basis=archived||t;let norm=x=>JSON.stringify([x.date,x.level,x.kind,x.set,x.source||'',x.speakingMax??null,fields(x).map(f=>[f.id,f.max,f.min,f.step]),x.scope||null]);if(norm(basis)!==norm(e)||JSON.stringify(basis.roster)!==JSON.stringify(roster)){issue(e.name,e.date,'已有场次的计分结构或名单不同，未覆盖');continue;}}
   else{t={...e,roster};if(t.legacySheet&&next.exams.some(x=>x.legacySheet===t.legacySheet)){issue(e.name,e.date,'已有同一来源场次，未自动重复添加');continue;}next.exams.push(t);r.addedSheets++;}
   eidMap.set(e.id,t.id);}
  for(let x of p.data.records){let sid=sidMap.get(x.studentId),eid=eidMap.get(x.examId),e=next.exams.find(y=>y.id===eid);if(!sid||!e){issue('成绩',x.examId,'学生或场次未确认');continue;}let same=next.records.find(y=>y.studentId===sid&&y.examId===eid);if(same){if(equalScoreRecord(same,x))r.existingRecords++;else issue('成绩',e.date,'已有不同成绩，保留现有值');continue;}let sameDay=next.records.find(y=>{let z=next.exams.find(a=>a.id===y.examId);return y.studentId===sid&&z&&z.date===e.date&&z.level===e.level&&z.kind===e.kind;});if(sameDay){issue('成绩',e.date,'同日同级别已有记录，未自动重复导入');continue;}next.records.push({...x,studentId:sid,examId:eid});r.addedRecords++;}
