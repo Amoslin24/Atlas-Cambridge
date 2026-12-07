@@ -2215,6 +2215,56 @@ function repairB1FromLink(){
  }catch(e){toast(e.message);}
 }
 
+/* Update only the current SET of existing, school-ID-bound students. */
+let setOnlyInput='',setOnlyPreview=null,setOnlyError='';
+function planCurrentSets(text,students){
+ const rows=schoolGridFromText(text).map(r=>r.map(v=>String(v??'').trim())).filter(r=>r.some(Boolean));
+ const header=rows.shift();
+ if(!header||header.length!==2||!['学校学号','学号','schoolid'].includes(schoolHeaderKey(header[0]))||!['set','当前set'].includes(schoolHeaderKey(header[1])))throw Error('请粘贴两列：学校学号、SET（含表头）。');
+ if(!rows.length||rows.length>10000)throw Error('请输入 1–10000 行调组记录。');
+ const bySchoolId=new Map(),seen=new Set(),updates=new Map(),items=[];
+ for(const s of students){if(!s.schoolId)continue;const matches=bySchoolId.get(s.schoolId)||[];matches.push(s);bySchoolId.set(s.schoolId,matches);}
+ for(const [i,r] of rows.entries()){
+  const [id='',rawSet='']=r,set=rawSet.toUpperCase(),matches=bySchoolId.get(id)||[],s=matches.length===1?matches[0]:null;
+  const reason=r.length!==2||!validSchoolId(id)||!/^[AB][1-4]$/.test(set)?'学号或 SET 无效':seen.has(id)?'名单内学号重复':matches.length>1?'站内学号重复':!s?'找不到该学校学号':s.archivedAt?'学生已离校归档':'';
+  seen.add(id);
+  if(!reason&&s.set!==set)updates.set(s.id,{...s,set});
+  items.push({row:i+2,id,s,set,reason});
+ }
+ return {items,updates,errors:items.filter(r=>r.reason).length};
+}
+function openSetOnly(){setOnlyInput='';setOnlyPreview=null;setOnlyError='';page='students';viewMode='set-only';render();window.scrollTo(0,0);}
+function editSetOnly(value){setOnlyInput=value;setOnlyPreview=null;setOnlyError='';const old=$('#set-only-result');if(old)old.replaceChildren();}
+function previewSetOnly(){
+ try{
+  const plan=planCurrentSets(setOnlyInput,db.students);
+  setOnlyPreview={...plan,base:db,stored:localStorage.getItem(KEY)};setOnlyError='';
+ }catch(e){setOnlyPreview=null;setOnlyError=e.message;}
+ render();
+}
+function applySetOnly(){
+ const p=setOnlyPreview;
+ if(!p||p.errors||!p.updates.size)return;
+ if(loadError||db!==p.base||localStorage.getItem(KEY)!==p.stored||p.stored!==persistedBase){
+  setOnlyPreview=null;setOnlyError='工作区在预览后已变化。请重新载入并核对。';render();return;
+ }
+ const next={...db,students:db.students.map(s=>p.updates.get(s.id)||s)};
+ if(!saveRosterSnapshot(p.updates)||!commit(next))return;
+ setOnlyPreview=null;setOnlyInput='';studentSetFilter='';rosterSearch='';go('students');
+ toast('已更新 '+p.updates.size+' 人的当前 SET。历史成绩和草稿未改动。');
+}
+function setOnlyPage(){
+ const p=setOnlyPreview;
+ const rows=p?p.items.map(({row,id,s,set,reason})=>'<tr data-testid="set-only-row"><td>'+row+'</td><td>'+esc(id)+'</td><td>'+esc(s?displayName(s):'')+'</td><td>'+esc(s?.set||'')+'</td><td>'+esc(set)+'</td><td>'+esc(reason||((s?.set===set)?'不变':'更新'))+'</td></tr>').join(''):'';
+ const result=p?'<section class="panel">'+panelHeading('调组预览','只更新当前 SET')+'<p data-testid="set-only-count">更新 '+p.updates.size+' 人 · 不变 '+(p.items.length-p.updates.size-p.errors)+' 人 · 需核对 '+p.errors+' 行</p><div class="tablewrap"><table class="roster-preview-table"><thead><tr><th>行</th><th>学校学号</th><th>学生</th><th>原 SET</th><th>新 SET</th><th>结果</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="roster-save-actions"><button class="primary" '+(p.errors||!p.updates.size?'disabled ':'')+'onclick="applySetOnly()">确认只更新 SET</button></div></section>':(setOnlyError?'<p class="roster-error" role="alert">'+esc(setOnlyError)+'</p>':'');
+ return head('STUDENTS / SET','按学号更新 SET','不会新增学生，也不会改姓名、行政班、Level、历史考试或草稿。','<button onclick="openRosterImport()">返回批量更新名单</button>')+'<div class="roster-import"><section class="panel"><p class="roster-safety">从 Excel 或 CSV 复制两列：学校学号、SET。请包含表头，并将学号作为文本保留前导零。</p><textarea aria-label="粘贴学号和 SET" oninput="editSetOnly(this.value)">'+esc(setOnlyInput)+'</textarea><div class="roster-import-tools"><button class="primary" onclick="previewSetOnly()">预览 SET 变更</button></div></section><div id="set-only-result">'+result+'</div></div>';
+}
+ROUTES.students.views['set-only']=()=>setOnlyPage();
+const fullRosterWithSetLink=rosterImportPage;
+rosterImportPage=function(){
+ return fullRosterWithSetLink().replace('<h2>导入名单</h2>','<h2>导入名单</h2><button onclick="openSetOnly()">按学号更新 SET</button>');
+};
+
 render();
 repairB1FromLink();
 
