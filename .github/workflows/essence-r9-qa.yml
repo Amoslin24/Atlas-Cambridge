@@ -1,0 +1,99 @@
+name: Essence R9 usability isolated QA
+on:
+  push:
+    branches: [essence-r9-usability-qa]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Isolated browser test
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/atlas-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch();
+          try {
+          const p=await browser.newPage();
+          const errors=[];p.on('pageerror',e=>errors.push(e.message));
+          p.on('dialog',d=>d.accept());
+          await p.goto('http://127.0.0.1:8765/essence/');
+          assert.match(await p.title(),/Round 9/);
+          const d={version:1,demo:false,students:[
+            {id:'S1',name:'Fixture Alpha',set:'A2',className:'401',level:'KET'},
+            {id:'S2',name:'Fixture Beta',set:'A2',className:'402',level:'PET'},
+            {id:'S3',name:'Fixture Gamma',set:'A2',className:'403',level:'KET'},
+            {id:'S4',name:'Fixture B1',set:'B1',className:'404',level:'KET'}
+          ],exams:[
+            {id:'E1',eventId:'event:qa',name:'Mid-Semester Test',eventName:'Mid-Semester Test',assessmentType:'Mid-Semester Test',date:'2026-11-04',kind:'practice',set:'A2',level:'KET',scope:['R'],source:'fixture',standard:false,roster:[{id:'S1',set:'A2',className:'401'}]},
+            {id:'B1',name:'Mock Test',date:'2026-11-02',kind:'practice',set:'B1',level:'KET',scope:['R'],source:'fixture',standard:false,roster:[{id:'S4',set:'B1',className:'404'}]}
+          ],records:[{examId:'E1',studentId:'S1',absent:false,scores:{R1:4,R2:5}},{examId:'B1',studentId:'S4',absent:false,scores:{R1:2}}],notes:[{id:'sentinel'}],parentFeedback:{sentinel:'preserve'}};
+          await p.evaluate(d=>{localStorage.setItem(KEY,JSON.stringify(d));localStorage.setItem('cambridge-atlas-v1','classic-sentinel');localStorage.setItem(DRAFT,JSON.stringify({id:'B1',level:'KET',rows:{}}));},d);
+          await p.reload();
+          await p.getByRole('button',{name:'录入学生成绩 →'}).click();
+          await p.getByRole('heading',{name:'直接录分',exact:true}).waitFor();
+          await p.getByLabel('考试场次',{exact:true}).selectOption('event:qa');
+          await p.getByLabel('SET',{exact:true}).selectOption('A2');
+          await p.getByLabel('考试级别',{exact:true}).selectOption('KET');
+          await p.getByLabel('直接录分学生').selectOption('S1');
+          assert.equal(await p.locator('[data-testid=qe-editor] input[type=number]').first().inputValue(),'4');
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('5');
+          await p.getByRole('button',{name:'保存成绩',exact:true}).click();
+          await p.getByLabel('直接录分学生').selectOption('S3');
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('3');
+          await p.reload();
+          await p.getByRole('button',{name:'录入学生成绩 →'}).click();
+          await p.getByLabel('考试场次',{exact:true}).selectOption('event:qa');
+          await p.getByLabel('SET',{exact:true}).selectOption('A2');
+          await p.getByLabel('考试级别',{exact:true}).selectOption('KET');
+          await p.getByLabel('直接录分学生').selectOption('S3');
+          assert.equal(await p.locator('[data-testid=qe-editor] input[type=number]').first().inputValue(),'3');
+          await p.getByRole('button',{name:'保存成绩',exact:true}).click();
+          await p.getByLabel('考试级别',{exact:true}).selectOption('PET');
+          await p.getByLabel('直接录分学生').selectOption('S2');
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('4');
+          await p.getByRole('button',{name:'保存成绩',exact:true}).click();
+          const state=await p.evaluate(()=>({db:JSON.parse(localStorage.getItem(KEY)),draft:localStorage.getItem(DRAFT),classic:localStorage.getItem('cambridge-atlas-v1')}));
+          assert.equal(state.db.records.find(x=>x.studentId==='S1').scores.R1,5);
+          assert.equal(state.db.records.find(x=>x.studentId==='S1').scores.R2,5);
+          assert.equal(state.db.records.find(x=>x.studentId==='S3').scores.R1,3);
+          assert.equal(state.db.exams.find(x=>x.level==='PET').eventId,'event:qa');
+          assert.equal(state.db.records.find(x=>x.studentId==='S2').scores.R1,4);
+          assert.deepEqual(state.db.records.find(x=>x.studentId==='S4'),d.records[1]);
+          assert.deepEqual(state.db.notes,d.notes);
+          assert.deepEqual(state.db.parentFeedback,d.parentFeedback);
+          assert.equal(state.draft,JSON.stringify({id:'B1',level:'KET',rows:{}}));
+          assert.equal(state.classic,'classic-sentinel');
+          await p.evaluate(()=>{localStorage.removeItem(DRAFT);go('assess');});
+          await p.locator('[data-testid=assessment-event]').filter({hasText:'A2'}).first().locator('.event-toggle').click();
+          assert(await p.locator('[data-testid=r9-coverage]').isVisible());
+          await p.evaluate(()=>r9OpenEntry('E1'));
+          await p.locator('.r9-roster-item').filter({hasText:'Fixture Alpha'}).click();
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('6');
+          const before=await p.evaluate(()=>localStorage.getItem(KEY));
+          await p.evaluate(()=>r9OpenDrafts());
+          assert(await p.getByRole('heading',{name:'录分草稿',exact:true}).isVisible());
+          assert.equal(await p.evaluate(()=>r9DraftPack().direct.length),1);
+          await p.getByRole('button',{name:'恢复',exact:true}).click();
+          assert.equal(await p.locator('[data-testid=qe-editor] input[type=number]').first().inputValue(),'6');
+          assert.equal(await p.evaluate(()=>localStorage.getItem(KEY)),before);
+          await p.evaluate(()=>{go('reports');r9ReportEventChange('event:qa');reportChoose('S1');});
+          assert(await p.locator('[data-testid=atlas-statement]').isVisible());
+          await p.evaluate(()=>reportChoose('S4'));
+          assert(await p.locator('[data-testid=r9-no-report]').isVisible());
+          assert.equal(await p.locator('[data-testid=atlas-statement]').count(),0);
+          assert.equal(await p.getByLabel('报告场次',{exact:true}).inputValue(),'event:qa');
+          await p.evaluate(()=>{go('assess');const e=exam('E1');const a={...e,id:'QA-SECOND',eventId:'event:separate',roster:[]};if(cohortGroups([e,a]).length!==2)throw Error('Distinct events must not aggregate');});
+          assert.deepEqual(errors,[]);
+          console.log('PASS: direct entry, prefill, missing student, same-event PET, draft reload, unrelated scores and storage isolation');
+          } finally {await browser.close();}
+          JS
