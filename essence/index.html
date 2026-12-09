@@ -443,7 +443,7 @@ function tableRowsToDraft(rows){
  if(!seen.size)throw Error('没有数据行');
  return{next,count:seen.size,cleared,columns:included.length};
 }
-async function readXlsx(file,allSheets=false){
+async function readXlsx(file,allSheets=false,scoreUpload=false){
  if(file.size>15*1024*1024)throw Error('文件超过 15 MB，请拆分后导入');
  let buf=await file.arrayBuffer(),dv=new DataView(buf),bytes=new Uint8Array(buf),end=-1;
  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){end=i;break;}
@@ -477,7 +477,7 @@ async function readXlsx(file,allSheets=false){
  for(let row of doc.getElementsByTagNameNS('*','row')){
   if(out.length>=10001)throw Error('工作表超过 10000 行');let a=[];
   for(let cell of row.getElementsByTagNameNS('*','c')){let ref=cell.getAttribute('r')||'',letters=ref.match(/^[A-Z]+/)?.[0];if(!letters)continue;let col=[...letters].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;if(col>300)continue;
-   if(cell.getElementsByTagNameNS('*','f').length)throw Error('模板含公式，请粘贴为数值后导入');
+   if(cell.getElementsByTagNameNS('*','f').length){if(!scoreUpload)throw Error('模板含公式，请粘贴为数值后导入');a[col]={atlasFormula:true};continue;}
    let type=cell.getAttribute('t'),value=cell.getElementsByTagNameNS('*','v')[0]?.textContent??'';
    if(type==='s')value=shared[Number(value)]??'';else if(type==='inlineStr')value=[...cell.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('');else if(type==='e')throw Error('工作表含 Excel 错误值');
    a[col]=value;
@@ -1230,11 +1230,176 @@ function scoreImportPlan(rows,e,oldRows){
  if(!seen.size&&!errors.length)fail('没有有效学生行');
  return{next,items,errors,unchanged:Math.max(0,seen.size-items.length-errors.length),modern,count:seen.size,columns:fs.length};
 }
-async function loadScoreWorkbook(el){let f=el.files[0],token=++scoreImportSerial,examId=draft?.id,base=JSON.stringify(draft);if(!f)return;scoreImportPreview=null;try{let tabs=/\.xlsx$/i.test(f.name)?await readXlsx(f,true):null,rows=tabs?tabs[0].rows:parseCSV(await f.text());if(token!==scoreImportSerial||page!=='assess'||viewMode!=='editor'||draft?.id!==examId||JSON.stringify(draft)!==base)return;scoreImportPreview={...(tabs?.length>1?multiWorkbookPlan(tabs,draft,draft.rows):scoreImportPlan(rows,draft,draft.rows)),examId,base};render();}catch(e){if(token!==scoreImportSerial)return;scoreImportPreview={examId,base,items:[],errors:[{name:'文件',reason:e.message}],unchanged:0,modern:false};render();}finally{el.value='';}}
+
+const externalSkills={
+ R:['reading','阅读','读写','阅读与写作','reading and writing','reading & writing'],
+ W:['writing','写作'],L:['listening','听力'],S:['speaking','口语'],U:['use of english','英语运用','语言运用']
+};
+function externalKey(value){return schoolHeaderKey(String(value??'').normalize('NFKC')).replace(/&/g,'and');}
+function externalSkill(label,e){
+ const key=externalKey(label);
+ for(const [skill,aliases] of Object.entries(externalSkills)){
+  if(aliases.some(a=>externalKey(a)===key)){
+   if(skill==='R'&&YLE(e.level)&&['reading','阅读'].includes(key))return '';
+   if(skill==='R'&&!YLE(e.level)&&!['reading','阅读'].includes(key))return '';
+   return skill;
+  }
+ }
+ return '';
+}
+function externalScoreField(label,context,e){
+ const all=fields(e),text=String(label).normalize('NFKC').trim();
+ const exact=all.find(f=>externalKey(scoreHeader(f,e))===externalKey(text));
+ if(exact)return exact;
+ if(/%|百分|percent|估算|estimate|总分|合计|overall|total score/i.test(text))return null;
+ const max=text.match(/[/／]\s*(\d+(?:\.\d+)?)\s*(?:分)?$/);
+ const naked=(max?text.slice(0,max.index):text).trim();
+ const unit=naked.match(/\s*[（(]?(shields?|盾牌|量表分|scale score)[）)]?\s*$/i);
+ if(unit&&(e.kind!=='official'||/shield|盾牌/i.test(unit[1])!==YLE(e.level)))throw Error('计分单位与当前考试不符：'+text);
+ const base=(unit?naked.slice(0,unit.index):naked).trim(),key=externalKey(base);
+ let f=all.find(f=>key===externalKey(f.id));
+ const part=base.match(/^(.*?)(?:part|task|第)\s*(\d+)\s*(?:部分|项|题)?$/i);
+ if(!f&&part){
+  const skill=externalSkill(part[1].replace(/[\s·:：-]+$/,'')||context,e);
+  if(skill){f=all.find(f=>f.skill===skill&&externalKey(partLabel(e.level,f))==='part'+part[2])
+    ||all.find(f=>f.id===skill+part[2]);}
+ }
+ if(!f){
+  const skill=externalSkill(base,e),options=all.filter(f=>f.skill===skill);
+  if(options.length===1)f=options[0];
+ }
+ if(f&&max&&Number(max[1])!==f.max)throw Error(text+' 的满分与 '+f.label+' 不符');
+ return f||null;
+}
+function externalRole(name){
+ const key=externalKey(name);
+ if(['currentset','当前set','recommendedlevel','推荐级别','推荐考试级别','currentlevel','当前级别'].includes(key))return 'profile';
+ if(['学号studentid','studentid学号','学校学号studentid'].includes(key))return 'schoolId';
+ if(['姓名name','name姓名','姓名studentname','studentname姓名'].includes(key))return 'name';
+ if(['student','考生姓名'].includes(key))return 'name';
+ if(['考号','candidateid','candidatenumber'].includes(key))return 'schoolId';
+ for(const role of SCHOOL_FIELDS)if(SCHOOL_HEADERS[role].includes(key))return role;
+ if(['status','absent','出席状态','缺考','考试状态','状态'].includes(key))return 'status';
+ if(['日期','考试日期','date','examdate','assessmentdate'].includes(key))return 'date';
+ if(['考试类型','考试类别','examtype','assessmenttype'].includes(key))return 'type';
+ if(['考试时set','setatexam'].includes(key))return 'set';
+ if(['skill','技能','科目'].includes(key))return 'skill';
+ if(['part','部分','分项'].includes(key))return 'part';
+ if(['score','marks','得分','分数','原始分'].includes(key))return 'value';
+ return '';
+}
+function externalDate(value){
+ const v=String(value).trim(),d=v.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/);
+ if(d)return [d[1],d[2].padStart(2,'0'),d[3].padStart(2,'0')].join('-');
+ if(/^\d{5}$/.test(v))return new Date((Number(v)-25569)*86400000).toISOString().slice(0,10);
+ return '';
+}
+function externalExamType(value){
+ if(/^(official(?: exam)?|正式(?:考试)?)$/i.test(value))return 'Official Exam';
+ return assessmentType({kind:'practice',name:value});
+}
+function externalScorePlan(tabs,e,oldRows){
+ const output=new Map(),allFields=fields(e),mapping=new Set(),skipped=new Set();
+ const roster=e.roster.map(row=>({row,st:student(row.id)})).filter(x=>x.st);
+ const blank=v=>/^(?:|未录入|未测|未填写|未参加此项|n\/a|[-—–])$/i.test(String(v??'').trim());
+ const names=s=>[s.name,displayName(s),s.chineseName,s.englishName,...(s.nameAliases||[])].filter(Boolean).map(rosterNorm);
+ const fail=(tab,n,msg)=>{throw Error(tab.name+' · 第 '+(n+1)+' 行：'+msg);};
+ for(const tab of tabs){
+  const rows=tab.rows;
+  if(!rows.some(row=>row.some(v=>String(v??'').trim())))continue;
+  if(/^(本场无记录|说明|instructions?|readme)$/i.test(tab.name)){skipped.add(tab.name);continue;}
+  let hi=rows.findIndex(row=>row.some(v=>['name','schoolId','englishName','chineseName'].includes(externalRole(v))));
+  if(hi<0)throw Error(tab.name+'：未识别到学号或姓名表头');
+  let header=Array.from(rows[hi],v=>String(v??'').trim());
+  const lower=rows[hi+1]||[];
+  if(lower.some(v=>/^(?:part|task|第)\s*\d+/i.test(String(v).trim()))&&header.some(v=>externalSkill(v,e))){
+   const upper=header;header=Array.from({length:Math.max(upper.length,lower.length)},(_,j)=>String(lower[j]||upper[j]||'').trim());hi++;
+  }
+  const roles=header.map(externalRole);
+  for(const role of new Set(roles.filter(Boolean)))if(role!=='profile'&&roles.indexOf(role)!==roles.lastIndexOf(role))fail(tab,hi,'重复列：'+role);
+  const details=rows.slice(0,hi).flat().filter(Boolean).join(' ');
+  const title=String(tab.name)+' '+details;
+  const levelHints=title.match(/starters|movers|flyers|\b(?:ket|pet|fce)\b/ig)||[];
+  if(levelHints.some(x=>schoolLevel(x)!==e.level))fail(tab,hi,'表内级别与所选 '+e.level+' 不符');
+  const dates=rows.slice(0,hi).flat().filter(v=>!/导出|exported|打印|printed/i.test(String(v))).join(' ').match(/\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}日?/g)||[];
+  if(dates.some(v=>externalDate(v)!==e.date))fail(tab,hi,'表内日期与所选 '+e.date+' 不符');
+  const titleType=/正式考试|\bofficial exam\b/i.test(title)?'Official Exam':externalExamType(title);
+  if(titleType!==UNCLASSIFIED_TYPE&&titleType!==assessmentType(e))fail(tab,hi,'表内考试类型与所选场次不符');
+  const totalHints=header.map(h=>h.match(/^(读写|阅读与写作|阅读|听力|写作|listening|reading and writing|reading|writing)\s*(?:合计|总分|total)/i)?.[1]).filter(Boolean);
+  const hint=totalHints.length===1?totalHints[0]:String(tab.name).replace(/^\s*(ket|pet|fce|flyers|movers|starters)\s*[-·:]?\s*/i,'').trim();
+  let group='';
+  const columns=header.map((h,i)=>{
+   const upper=String(rows[hi-1]?.[i]??'').trim();if(upper)group=externalSkill(upper,e)?upper:'';
+   return roles[i]||!h?null:externalScoreField(h,group||hint,e);
+  });
+  const mapped=columns.filter(Boolean).map(f=>f.id);
+  if(new Set(mapped).size!==mapped.length)fail(tab,hi,'多个分数列指向同一个分项');
+  const long=roles.includes('value')&&roles.includes('skill');
+  if(!long&&roles.some(r=>['value','part','skill'].includes(r)))fail(tab,hi,'按行记录的分数需要同时提供技能和分数列');
+  if(!mapped.length&&!long)fail(tab,hi,'未识别到当前考试可使用的分数列');
+  const get=(r,k)=>String(r[roles.indexOf(k)]??'').trim();
+  const seen=new Set();
+  for(let i=hi+1;i<rows.length;i++){
+   const row=rows[i],populated=row.filter(v=>String(v??'').trim()).length;
+   if(!populated)continue;
+   const note=String(row.find(v=>String(v??'').trim())||'');
+   if(populated===1&&/^(来源[：:]|说明[：:]|注[：:]|https?:|各部分满分|未独立核验|读写为原始分|此表仅列|盾牌值抄录|范围[：:]|缺考者分数留空|满分按|核验依据[：:])/.test(note)){skipped.add('表尾说明');continue;}
+   const id=get(row,'schoolId'),ns=['name','chineseName','englishName'].map(k=>get(row,k)).filter(Boolean).map(rosterNorm);
+   const hit=roster.filter(({row:r,st})=>(id?st.id===id||st.schoolId===id:ns.length>0)&&ns.every(n=>names(st).includes(n))&&(!get(row,'className')||rosterNorm(r.className)===rosterNorm(get(row,'className'))));
+   if(hit.length!==1)fail(tab,i,'学号或姓名无法唯一匹配本场名单');
+   const {row:person,st}=hit[0];
+   for(const [k,expected,normalize] of [['level',e.level,schoolLevel],['date',e.date,externalDate],['set',rosterNorm(person.set||e.set),rosterNorm],['type',assessmentType(e),externalExamType]]){
+    const v=get(row,k);if(v&&normalize(v)!==expected)fail(tab,i,'场次信息不符：'+v);
+   }
+   if(!long&&seen.has(st.id))fail(tab,i,'同一工作表有重复学生行');seen.add(st.id);
+   const record=output.get(st.id)||{st,status:'',values:new Map()};output.set(st.id,record);
+   const status=get(row,'status').toLowerCase(),normalized=['0','出席','present','已录入'].includes(status)?'Present':['1','absent','缺考'].includes(status)?'Absent':'';
+   if(status&&!normalized)fail(tab,i,'无法识别考试状态：'+status);
+   if(normalized&&record.status&&normalized!==record.status)fail(tab,i,'同一学生的出席状态不一致');
+   if(normalized)record.status=normalized;
+   const put=(f,value,label)=>{
+    mapping.add(label+' → '+f.id);
+    if(blank(value))return;
+    if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)||!valid(f,Number(value)))fail(tab,i,label+' 超出计分范围或格式不符');
+    if(record.values.has(f.id)&&record.values.get(f.id)!==Number(value))fail(tab,i,'同一学生的 '+f.id+' 有两个不同分数');
+    record.values.set(f.id,Number(value));
+   };
+   if(long){
+    const skill=get(row,'skill'),part=get(row,'part'),label=part&&/^\d+$/.test(part)?'Part '+part:part||skill;
+    const field=externalScoreField(label,skill,e);if(!field||field.skill!==externalSkill(skill,e))fail(tab,i,'无法识别分项：'+skill+' '+part);
+    put(field,get(row,'value'),skill+' '+part);
+   }
+   for(let j=0;j<Math.max(row.length,header.length);j++){
+    if(roles[j])continue;
+    const h=header[j]||'',v=String(row[j]??'').trim(),f=columns[j];
+    if(f){put(f,v,h);continue;}
+    if(/合计|总分|百分比|估算|备注|排名|^overall|^total|comments?|rank|percent/i.test(h)){skipped.add(h);continue;}
+    if(blank(v)){if(h)skipped.add(h);continue;}
+    fail(tab,i,'未识别的非空列：'+(h||xlsxCol(j)));
+   }
+  }
+ }
+ const used=new Set();for(const row of output.values())for(const id of row.values.keys())used.add(id);
+ const fs=allFields.filter(f=>used.has(f.id));
+ if(!fs.length&&!Array.from(output.values()).some(r=>r.status))throw Error('没有可导入的成绩或缺考记录');
+ const selected=fs.length?fs:allFields.slice(0,1);
+ const grid=[['StudentID','Name','Absent',...selected.map(f=>f.id)],...[...output.values()].map(r=>[r.st.id,r.st.name,r.status,...selected.map(f=>r.values.get(f.id)??'')])];
+ const p=scoreImportPlan(grid,{...e,scope:availableSkills(e)},oldRows);
+ const observed=observedSkills(e,Object.values(p.next));
+ return {...p,scope:availableSkills(e).filter(k=>scopeInfo(e,Object.values(oldRows)).ids.includes(k)||observed.includes(k)),mapping:[...mapping],skipped:[...skipped],target:e.date+' · '+assessmentType(e)+' · '+e.set+' · '+e.level};
+}
+function uploadedScoresPlan(tabs,e,oldRows,full=false){
+ const signed=tabs.some(t=>t.rows.some(r=>r.some(v=>/^__(AtlasTemplate|StudentID|Baseline)$/i.test(String(v??'').trim()))));
+ if(!signed)return externalScorePlan(tabs,e,oldRows);
+ if(tabs.some(t=>t.rows.some(r=>r.some(v=>v?.atlasFormula))))throw Error('Atlas 模板含公式，请粘贴为数值后导入');
+ return !full&&tabs.length===1?scoreImportPlan(tabs[0].rows,e,oldRows):multiWorkbookPlan(tabs,e,oldRows);
+}
+
+async function loadScoreWorkbook(el){let f=el.files[0],token=++scoreImportSerial,examId=draft?.id,base=JSON.stringify(draft);if(!f)return;scoreImportPreview=null;try{let tabs=/\.xlsx$/i.test(f.name)?await readXlsx(f,true,true):null,rows=tabs?tabs[0].rows:parseCSV(await f.text());if(token!==scoreImportSerial||page!=='assess'||viewMode!=='editor'||draft?.id!==examId||JSON.stringify(draft)!==base)return;scoreImportPreview={...(uploadedScoresPlan(tabs||[{name:'CSV',rows}],draft,draft.rows)),examId,base};render();}catch(e){if(token!==scoreImportSerial)return;scoreImportPreview={examId,base,items:[],errors:[{name:'文件',reason:e.message}],unchanged:0,modern:false};render();}finally{el.value='';}}
 loadTableFile=loadScoreWorkbook;
 function dismissScoreImport(){scoreImportPreview=null;scoreImportSerial++;render();}
 function applyScoreImport(){let p=scoreImportPreview;if(!p||p.errors.length||!p.items.length)return;if(draft?.id!==p.examId||JSON.stringify(draft)!==p.base){toast('录入表已变化，请重新上传核对');dismissScoreImport();return;}entryUndo=p.scope?JSON.stringify({__atlasUndo:true,rows:draft.rows,scope:draft.scope??null}):JSON.stringify(draft.rows);draft.rows=p.next;if(p.scope){draft.scope=p.scope;entrySkill='all';}scoreImportPreview=null;persistDraft();render();toast('已应用到录入草稿，请核对后保存成绩');}
-function scoreImportHtml(p){return '<div class="score-import-preview" data-testid="score-import-preview"><h3>导入核对</h3><div class="score-import-summary"><span>有变化 '+p.items.length+' 人</span><span>无变化 '+p.unchanged+' 人</span><span>异常 '+p.errors.length+' 项</span></div>'+(!p.modern?'<p class="notice">旧 CSV 无法验证考试身份，请确认属于当前测试。</p>':'')+(p.errors.length?''+dataTable(["学生 / 行","需要修正"],p.errors.map(x=>'<tr><td>'+esc(x.name)+(x.row?' · '+x.row:'')+'</td><td>'+esc(x.reason)+'</td></tr>').join(''))+'':'')+(p.items.length?''+dataTable(["学生","导入变化"],p.items.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.changes.map(esc).join('<br>')+'</td></tr>').join(''))+'':'')+'<div class="row wrap"><button onclick="dismissScoreImport()">取消</button><button class="primary" data-testid="apply-score-import" '+(p.errors.length||!p.items.length?'disabled ':'')+'onclick="applyScoreImport()">应用到录入表</button></div></div>';}
+function scoreImportHtml(p){return '<div class="score-import-preview" data-testid="score-import-preview"><h3>导入核对</h3><div class="score-import-summary"><span>有变化 '+p.items.length+' 人</span><span>无变化 '+p.unchanged+' 人</span><span>异常 '+p.errors.length+' 项</span></div>'+(p.target?'<p>导入到 '+esc(p.target)+'</p><details><summary>查看表头匹配</summary><p>'+p.mapping.map(esc).join('、')+'</p>'+(p.skipped.length?'<p>未导入：'+p.skipped.map(esc).join('、')+'</p>':'')+'</details>':!p.modern?'<p class="notice">请确认文件属于当前考试。</p>':'')+(p.errors.length?''+dataTable(["学生 / 行","需要修正"],p.errors.map(x=>'<tr><td>'+esc(x.name)+(x.row?' · '+x.row:'')+'</td><td>'+esc(x.reason)+'</td></tr>').join(''))+'':'')+(p.items.length?''+dataTable(["学生","导入变化"],p.items.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.changes.map(esc).join('<br>')+'</td></tr>').join(''))+'':'')+'<div class="row wrap"><button onclick="dismissScoreImport()">取消</button><button class="primary" data-testid="apply-score-import" '+(p.errors.length||!p.items.length?'disabled ':'')+'onclick="applyScoreImport()">应用到录入表</button></div></div>';}
 
 
 /* Separate assessment purpose from paper provenance. */
@@ -1348,9 +1513,13 @@ function nativeMergePlan(p,current){
  for(let s of p.data.students){let matches=next.students.filter(x=>x.id===s.id||s.schoolId&&x.schoolId===s.schoolId);
   if(matches.length>1){issue(s.name,'学生资料','学校学号与内部身份冲突');continue;}
   let t=matches[0];if(t){if(t.schoolId&&s.schoolId&&t.schoolId!==s.schoolId||!schoolNamesMatch(t,{name:s.name,chineseName:s.chineseName||splitBilingual(s.name).chineseName,englishName:s.englishName||splitBilingual(s.name).englishName})){issue(s.name,'学生资料','身份或姓名冲突，未覆盖');continue;}r.matchedStudents++;sidMap.set(s.id,t.id);}else{next.students.push({...s});sidMap.set(s.id,s.id);r.addedStudents++;}}
+ const incomingCounts=new Map(),bySession=new Map(),newSheetIds=new Set();
+ for(const e of p.data.exams){const key=legacySessionKey(e);incomingCounts.set(key,(incomingCounts.get(key)||0)+1);}
+ for(const e of next.exams){const key=legacySessionKey(e);if(!bySession.has(key))bySession.set(key,[]);bySession.get(key).push(e);}
  for(let e of p.data.exams){let roster=e.roster.map(s=>({...s,id:sidMap.get(s.id)}));if(roster.some(s=>!s.id)||new Set(roster.map(s=>s.id)).size!==roster.length){issue(e.name,e.date,'有学生身份未确认，未合并场次');continue;}let t=next.exams.find(x=>x.id===e.id||(x.mergedFrom||[]).some(y=>y.id===e.id));
-  if(!t&&e.legacySheet&&assessmentType(e)!==UNCLASSIFIED_TYPE){
-   const candidates=next.exams.filter(x=>x.legacySheet&&legacySessionKey(x)===legacySessionKey(e));
+  if(!t&&assessmentType(e)!==UNCLASSIFIED_TYPE){
+   const key=legacySessionKey(e),candidates=bySession.get(key)||[];
+   if(incomingCounts.get(key)>1){issue(e.name,e.date,'备份中同日有多个场次，需核对后导入');continue;}
    if(candidates.length>1){issue(e.name,e.date,'同一考试存在多个可能的计分表，需核对');continue;}
    const target=candidates[0];
    if(target){
@@ -1365,9 +1534,17 @@ function nativeMergePlan(p,current){
    }
   }
   if(t){let archived=!Array.isArray(e.mergedFrom)?(t.mergedFrom||[]).find(x=>x.id===e.id):null,basis=archived||t;let norm=x=>JSON.stringify([x.date,x.level,x.kind,x.set,x.source||'',x.speakingMax??null,fields(x).map(f=>[f.id,f.max,f.min,f.step]),x.scope||null]);if(norm(basis)!==norm(e)||JSON.stringify(basis.roster)!==JSON.stringify(roster)){issue(e.name,e.date,'已有场次的计分结构或名单不同，未覆盖');continue;}}
-  else{t={...e,roster};if(t.legacySheet&&next.exams.some(x=>[x,...(x.mergedFrom||[])].some(y=>y.legacySheet===t.legacySheet))){issue(e.name,e.date,'已有同一来源场次，未自动重复添加');continue;}next.exams.push(t);r.addedSheets++;}
+  else{t={...e,roster};if(t.legacySheet&&next.exams.some(x=>[x,...(x.mergedFrom||[])].some(y=>y.legacySheet===t.legacySheet))){issue(e.name,e.date,'已有同一来源场次，未自动重复添加');continue;}next.exams.push(t);newSheetIds.add(t.id);r.addedSheets++;}
   eidMap.set(e.id,t.id);}
  for(let x of p.data.records){let sid=sidMap.get(x.studentId),eid=eidMap.get(x.examId),e=next.exams.find(y=>y.id===eid);if(!sid||!e){issue('成绩',x.examId,'学生或场次未确认');continue;}let same=next.records.find(y=>y.studentId===sid&&y.examId===eid);if(same){if(equalScoreRecord(same,x)){r.existingRecords++;const incoming=savedFeedback(x),existing=savedFeedback(same);if(incoming&&!existing){same.parentFeedback={...incoming};r.addedFeedback++;}else if(incoming&&existing&&JSON.stringify(incoming)!==JSON.stringify(existing))issue('家长反馈',e.date,'已有不同教师反馈，保留现有版本');}else issue('成绩',e.date,'已有不同成绩，保留现有值');continue;}let sameDay=next.records.find(y=>{let z=next.exams.find(a=>a.id===y.examId);return y.studentId===sid&&z&&z.date===e.date&&z.level===e.level&&z.kind===e.kind&&assessmentType(z)===assessmentType(e);});if(sameDay){issue('成绩',e.date,'同日同级别已有记录，未自动重复导入');continue;}next.records.push({...x,studentId:sid,examId:eid});r.addedRecords++;}
+ // A rejected score import must not leave a new empty sheet behind.
+ const supplied=new Set(p.data.records.map(row=>row.examId)),occupied=new Set(next.records.map(row=>row.examId));
+ const rejected=new Set([...newSheetIds].filter(id=>supplied.has(id)&&!occupied.has(id)));
+ if(rejected.size){
+  next.exams=next.exams.filter(sheet=>!rejected.has(sheet.id));
+  for(const id of rejected)eidMap.delete(id);
+  r.addedSheets-=rejected.size;
+ }
  const noteIds=new Map(next.notes.map(n=>[n.id,n]));
  for(const n of p.data.notes){const label='教学记录';if(!n||typeof n.id!=='string'||!n.id){issue(label,'','记录缺少有效 ID，未导入');continue;}const prior=noteIds.get(n.id);if(prior){if(JSON.stringify(prior)!==JSON.stringify(n))issue(label,n.date||'','已有不同教学记录，保留现有内容');continue;}const i=n.intervention,examIds=[n.examId,i?.baseline?.examId,i?.retestId,i?.result?.baseline?.examId,i?.result?.post?.examId].filter(Boolean),studentIds=[n.studentId,...(i?.baseline?.rows||[]).map(x=>x.id),...(i?.result?.post?.rows||[]).map(x=>x.id),...(i?.result?.pairs||[]).map(x=>x.id)].filter(Boolean);if(!n.examId||examIds.some(id=>eidMap.get(id)!==id)||studentIds.some(id=>sidMap.get(id)!==id)){issue(label,n.date||'','历史场次或学生身份需核实，未重写教学证据');continue;}next.notes.push(n);noteIds.set(n.id,n);r.addedNotes++;}
  validateDB(next);return r;
@@ -1582,8 +1759,8 @@ function multiWorkbookPlan(tabs,e,oldRows){
 let workbookImport=null,workbookReadSerial=0;
 function openWorkbookImport(id){let e=exam(id);if(!e)return;rememberAssessment(e);workbookImport={id,base:JSON.stringify(db),preview:null,fromEntry:page==='assess'&&viewMode==='score-entry'};page='assess';viewMode='workbook-import';render();window.scrollTo(0,0);}
 function closeWorkbookImport(){let e=exam(workbookImport?.id),fromEntry=workbookImport?.fromEntry;workbookImport=null;workbookReadSerial++;if(e&&fromEntry)openScoreEntry(e.set,e.level);else if(e)openAssessmentEvent(examEventKey(e));else go('assess');}
-function workbookImportPage(){let w=workbookImport,e=exam(w?.id);if(!e)return '';let p=w.preview;return head('ASSESSMENTS / EXCEL','上传成绩工作簿',examDisplay(e)+' · '+e.set+' · '+e.level,'<button onclick="closeWorkbookImport()">返回测评</button>')+'<div class="workbook-import"><section class="panel"><div class="panelhead"><h2>Excel 成绩</h2><button data-id="'+esc(e.id)+'" onclick="downloadExamWorkbook(this.dataset.id)">下载完整 Excel</button></div><p class="smart-help">所有工作表一次读取。未填写技能保持原样；有效零分保留；缺考在第一张表登记。已有成绩变化会逐项核对。</p><button class="primary" onclick="$(\'#full-workbook-file\').click()">选择填写后的 Excel</button><input id="full-workbook-file" class="file" type="file" accept=".xlsx" onchange="loadFullWorkbook(this)"></section>'+(p?'<section class="panel" data-testid="full-workbook-preview"><h2>导入核对 · '+p.items.length+' 人有变化</h2>'+scoreImportHtml(p).replace('onclick="dismissScoreImport()"','onclick="workbookImport.preview=null;render()"').replace('onclick="applyScoreImport()"','onclick="saveFullWorkbook()"').replace('应用到录入表','确认保存成绩')+'<p class="smart-help">未测技能不自动添加；如果其他工作表填写了有效成绩，将自动加入本场测评范围。</p></section>':'')+'</div>';}
-async function loadFullWorkbook(el){let f=el.files?.[0],w=workbookImport,serial=++workbookReadSerial;if(!f||!w)return;try{let tabs=await readXlsx(f,true),e=exam(w.id);if(serial!==workbookReadSerial||workbookImport!==w||viewMode!=='workbook-import')return;if(JSON.stringify(db)!==w.base)throw Error('数据已变化，请重新打开上传');w.preview=multiWorkbookPlan(tabs,e,workbookRows(e));}catch(e){if(workbookImport===w)w.preview={next:{},items:[],errors:[{name:'文件',reason:e.message}],unchanged:0,modern:true};}finally{el.value='';if(workbookImport===w)render();}}
+function workbookImportPage(){let w=workbookImport,e=exam(w?.id);if(!e)return '';let p=w.preview;return head('ASSESSMENTS / EXCEL','上传成绩工作簿',examDisplay(e)+' · '+e.set+' · '+e.level,'<button onclick="closeWorkbookImport()">返回测评</button>')+'<div class="workbook-import"><section class="panel"><div class="panelhead"><h2>Excel 成绩</h2><button data-id="'+esc(e.id)+'" onclick="downloadExamWorkbook(this.dataset.id)">下载完整 Excel</button></div><p class="smart-help">所有工作表一次读取。未填写技能保持原样；有效零分保留；缺考在第一张表登记。已有成绩变化会逐项核对。</p><button class="primary" onclick="$(\'#full-workbook-file\').click()">选择 Excel / CSV 成绩表</button><input id="full-workbook-file" class="file" type="file" accept=".xlsx,.csv" onchange="loadFullWorkbook(this)"></section>'+(p?'<section class="panel" data-testid="full-workbook-preview"><h2>导入核对 · '+p.items.length+' 人有变化</h2>'+scoreImportHtml(p).replace('onclick="dismissScoreImport()"','onclick="workbookImport.preview=null;render()"').replace('onclick="applyScoreImport()"','onclick="saveFullWorkbook()"').replace('应用到录入表','确认保存成绩')+'<p class="smart-help">未测技能不自动添加；如果其他工作表填写了有效成绩，将自动加入本场测评范围。</p></section>':'')+'</div>';}
+async function loadFullWorkbook(el){let f=el.files?.[0],w=workbookImport,serial=++workbookReadSerial;if(!f||!w)return;try{let tabs=/\.xlsx$/i.test(f.name)?await readXlsx(f,true,true):[{name:'CSV',rows:parseCSV(await f.text())}],e=exam(w.id);if(serial!==workbookReadSerial||workbookImport!==w||viewMode!=='workbook-import')return;if(JSON.stringify(db)!==w.base)throw Error('数据已变化，请重新打开上传');w.preview=uploadedScoresPlan(tabs,e,workbookRows(e),true);}catch(e){if(workbookImport===w)w.preview={next:{},items:[],errors:[{name:'文件',reason:e.message}],unchanged:0,modern:true};}finally{el.value='';if(workbookImport===w)render();}}
 function saveFullWorkbook(){let w=workbookImport,e=exam(w?.id),p=w?.preview;if(!e||!p||p.errors.length||!p.items.length)return;if(JSON.stringify(db)!==w.base||localStorage.getItem(KEY)!==persistedBase){toast('数据已变化，请重新下载或核对');return;}let pending;try{pending=JSON.parse(localStorage.getItem(DRAFT)||'null');}catch{toast('存在未读取的成绩草稿');return;}if(pending?.id===e.id){toast('本场有未保存草稿，请先处理');return;}let n={...e,scope:p.scope},newRecords=[];try{for(let s of e.roster){let rr=p.next[s.id],old=record(e,s.id);if(!rr||!rr.absent&&!Object.values(rr.scores||{}).some(v=>v!=null))continue;let r={...(old||{}),examId:e.id,studentId:s.id,absent:!!rr.absent,scores:rr.absent?{}:rr.scores};calculate(n,r);newRecords.push(r);}let next={...db,exams:db.exams.map(x=>x.id===e.id?n:x),records:[...db.records.filter(r=>r.examId!==e.id),...newRecords],audit:[...(db.audit||[]),{date:new Date().toISOString(),type:'edit',examId:e.id,label:e.name,changed:p.items.length,removed:0}].slice(-200)};if(commit(next)){const fromEntry=w.fromEntry;if(fromEntry){workbookImport=null;workbookReadSerial++;openCohort(n.id);cohortSavedId=n.id;render();}else closeWorkbookImport();toast('已保存 '+p.items.length+' 名学生的成绩');}}catch(err){toast(err.message);}}
 
 
