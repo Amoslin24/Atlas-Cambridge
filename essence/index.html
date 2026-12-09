@@ -802,7 +802,7 @@ function reportFeedbackStatus(r){
  if(!r)return '暂无已保存成绩。先录分后可保存教师反馈。';
  const f=savedFeedback(r);return f?(f.scoreFingerprint===feedbackFingerprint(r)?'教师反馈已保存，可随完整备份导出。':'成绩已变更，请复核已保存的教师反馈后重新应用。'):'编辑后点击「应用修改」，反馈将保存在本机及完整备份中。';
 }
-function reportExamChange(id){if(!reportCanLeave()){const el=$('[aria-label="报告场次"]');if(el)el.value=studentReportExam;return;}studentReportExam=id;rememberAssessment(exam(id));render();}
+function reportExamChange(id){if(!reportCanLeave()){const el=$('[aria-label="报告场次"],[aria-label="Report session"]');if(el)el.value=studentReportExam;return;}studentReportExam=id;rememberAssessment(exam(id));render();}
 function printReport(){const el=$('#st-parent-edit'),e=exam(studentReportExam),s=student(reportId);if(el&&e&&s&&el.value!==stFeedback(e,s)){toast('请先应用家长反馈的修改，再打印。');return;}window.print();}
 
 function stAdvice(e,sid){let rr=record(e,sid);if(!rr||rr.absent||!recordedFields(e,sid).length)return '';let weak=adviceEntries(e,sid).slice(0,2),strong=stStrengths(e,sid);return '<section class="st-section"><h2>'+stIcon('check')+'表现优势 / Strengths</h2>'+(strong.length?'<div class="st-points">'+strong.map(x=>'<div class="st-point">'+stIcon('check')+'<div><strong>'+esc(x.topic)+'</strong><p>'+esc(x.label+' · '+x.score+'；本场表现较好。')+'</p></div></div>').join('')+'</div>':'<p class="st-note">继续巩固基础知识，并在新任务中积累成功经验。</p>')+'</section><section class="st-section" data-testid="learning-advice"><h2>'+stIcon('target')+'下一步学习建议 / Next steps</h2>'+(weak.length?'<div class="st-points">'+weak.map(x=>'<div class="st-point" data-testid="advice-item">'+stIcon('target')+'<div><strong>'+esc(x.action[0]+' · '+(x.field.partLabel||x.field.label)+' '+x.value)+'</strong><p>'+esc(x.action[2])+'</p><p><b>独立复测：</b>'+esc(x.action[3])+'</p></div></div>').join('')+'</div>':'<p class="st-note">保持规律练习，尝试新的同类任务，巩固学习成果。</p>')+'</section>';}
@@ -825,7 +825,7 @@ function reportChoose(id,skipGuard=false){
  const e=assessmentForStudent(id,studentReportExam||teachingContext.examId);
  reportId=id;studentReportExam=e?.id||'';teachingContext.studentId=id;if(e)rememberAssessment(e);render();
 }
-function reportFilter(set){if(!reportCanLeave()){const el=$('[aria-label="报告 SET"]');if(el)el.value=reportSet;return;}reportSet=set;reportQuery='';const people=reportPeople();if(people.length&&!people.some(s=>s.id===reportId))reportChoose(people[0].id,true);else render();}
+function reportFilter(set){if(!reportCanLeave()){const el=$('[aria-label="报告 SET"],[aria-label="Report SET"]');if(el)el.value=reportSet;return;}reportSet=set;reportQuery='';const people=reportPeople();if(people.length&&!people.some(s=>s.id===reportId))reportChoose(people[0].id,true);else render();}
 function reportStep(delta){const people=reportPeople(),i=people.findIndex(s=>s.id===reportId),s=people[i+delta];if(s)reportChoose(s.id);}
 function reportSearchKey(event){if(event.key==='Enter'){const people=reportPeople();if(people.length){event.preventDefault();reportChoose(people[0].id);}}}
 function reportToolbar(s,e,all){
@@ -2438,8 +2438,8 @@ inheritTeachingContext=function(target,from){r9OldInherit(target,from);if(target
 function r9ReportMatches(sid){return studentExams(sid).filter(e=>examEventKey(e)===r9ReportEvent);}
 function r9ReportResolve(sid){const list=r9ReportMatches(sid);return list.find(e=>e.id===r9ReportSheet)||(list.length===1?list[0]:null);}
 reportChoose=function(id,skipGuard=false){const s=student(id);if(!s)return;if(!skipGuard&&!reportCanLeave()){updateReportPicker();return;}reportId=id;teachingContext.studentId=id;studentReportExam=r9ReportResolve(id)?.id||'';render();};
-function r9ReportEventChange(key){if(!reportCanLeave()){const el=$('[aria-label="报告场次"]');if(el)el.value=r9ReportEvent;return;}r9ReportEvent=key;r9ReportSheet='';studentReportExam=r9ReportResolve(reportId)?.id||'';render();}
-function r9ReportSheetChange(id){if(!reportCanLeave()){const el=$('[aria-label="报告计分表"]');if(el)el.value=studentReportExam;return;}if(r9ReportMatches(reportId).some(e=>e.id===id)){r9ReportSheet=id;studentReportExam=id;render();}}
+function r9ReportEventChange(key){if(!reportCanLeave()){const el=$('[aria-label="报告场次"],[aria-label="Report session"]');if(el)el.value=r9ReportEvent;return;}r9ReportEvent=key;r9ReportSheet='';studentReportExam=r9ReportResolve(reportId)?.id||'';render();}
+function r9ReportSheetChange(id){if(!reportCanLeave()){const el=$('[aria-label="报告计分表"],[aria-label="Report score sheet"]');if(el)el.value=studentReportExam;return;}if(r9ReportMatches(reportId).some(e=>e.id===id)){r9ReportSheet=id;studentReportExam=id;render();}}
 const r9OldToolbar=reportToolbar;
 reportToolbar=function(s,e,all){const opts=[['','选择考试场次'],...assessmentEvents().map(g=>[g.key,g.name+' · '+g.sets.join('/')])],matches=r9ReportMatches(s.id),base=r9OldToolbar(s,e,all),start=base.indexOf('<label>测试场次'),end=base.indexOf('</label>',start);if(start<0||end<0)return base;const field='<label>固定考试场次'+select(opts,r9ReportEvent,'r9ReportEventChange(this.value)','报告场次')+'</label>';return base.slice(0,start)+field+base.slice(end+8)+(matches.length>1?'<section class="panel noprint"><label>选择该学生原始计分表 '+select([['','请选择'],...matches.map(x=>[x.id,x.set+' · '+x.level+' · '+x.date+' · '+(x.source||'来源未填')])],e?.id||'','r9ReportSheetChange(this.value)','报告计分表')+'</label></section>':'');};
 const r9OldReports=reports;
@@ -2528,7 +2528,7 @@ function l10nToggle(){
  l10nApply();
 }
 const l10nRender=render;
-render=function(){l10nRender();l10nApply();};
+render=function(){l10nDb=null;l10nRender();l10nApply();};
 const l10nConfirm=window.confirm.bind(window),l10nPrompt=window.prompt.bind(window),l10nAlert=window.alert.bind(window);
 window.confirm=function(message){return l10nConfirm(l10nLang==='en'?l10nEnglish(message):message);};
 window.prompt=function(message,defaultValue){return l10nPrompt(l10nLang==='en'?l10nEnglish(message):message,defaultValue);};
