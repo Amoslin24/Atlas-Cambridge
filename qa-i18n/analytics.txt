@@ -1,0 +1,693 @@
+百分点|percentage points
+无有效证据|No valid evidence
+同日多条，待核对|Multiple same-day records; review required
+超出换算范围|Outside conversion range
+不适用|Not applicable
+考试准备度|Exam readiness
+证据卡|Evidence card
+非通过率预测|Not a pass-rate prediction
+已核实标准练习卷|Verified standard practice paper
+教学提醒参考线|Teaching alert threshold
+以下为全部历史日期的最近有效证据，不受上方日期筛选限制。正式成绩与模拟估算分开呈现。参考线用于教学提醒，不是单项及格线；缺失或超范围不推算，未核实试卷不纳入准备度。|Latest valid evidence across all historical dates, regardless of the filter above. Official results and mock estimates are separate. Thresholds are teaching alerts, not skill pass marks. Missing or out-of-range scores are not extrapolated, and unverified papers are excluded from readiness.
+基线画像|Baseline profile
+该学生尚无有效历史成绩。缺考和空白不会被当作零分。|This student has no valid historical results. Absences and blanks are not treated as zero.
+当前筛选无结果|No results for current filters
+该学生有历史成绩，但日期范围内没有有效记录。|This student has historical scores but no valid records within the date range.
+查看全部历史日期|View all historical dates
+原始记录|Original records
+当前表现|Current performance
+存在至少两次同口径记录；下方可查看分项观察变化。|At least two comparable records exist; view observed changes below.
+已建立成绩基线；尚无两次同口径记录，不能判断成长速度。|A score baseline exists, but two comparable records are needed to assess growth rate.
+同日存在多张独立成绩表，分项分别展示。|Multiple independent sheets exist for the same date; components are shown separately.
+显示值|Displayed value
+证据|Evidence
+当前筛选没有有效的同口径成绩。请补录或调整条件。|No valid comparable scores match the filter. Complete scores or adjust filters.
+持续低分|Persistent low scores
+证据不足|Insufficient evidence
+未触发提醒|No alert triggered
+次有效日期|valid assessment dates
+首次|First
+无记录|No record
+最近|Latest
+首末变化|First-to-last change
+不同试卷难度可能影响变化|Different paper difficulty may affect change.
+至少两次不同日期的有效同口径记录才计算变化。|Change requires valid comparable results on at least two different dates.
+查看逐次原始成绩|View original scores by assessment
+试卷|Paper
+分项成长|Component growth
+有效次数|Valid attempts
+证据状态|Evidence status
+持续薄弱项|Persistent weaknesses
+最近最多三次有效日期中至少两次低于|At least two of the latest three valid assessment dates below
+且最近一次仍低于|and the most recent is still below
+已知重复试卷只取最近一次。该阈值是教学提醒，不是|Only the latest attempt on a known repeated paper is used. This is a teaching threshold, not a
+官方标准。|official standard.
+次低于|attempts below
+部分试卷来源未记录，无法确认是否为不同试卷。|Some paper sources are missing; distinct papers cannot be confirmed.
+核查|Verify
+没有满足持续薄弱项证据条件的|No
+单次低分不作长期判断。|meets the persistent-weakness evidence criteria. A single low score is not a long-term judgment.
+当前筛选没有有效的同口径成绩。|No valid comparable results match the filters.
+配对成长|Matched-student growth
+当前名单|Current roster
+同一级别|Same level
+同一成绩类型|Same result type
+基于当前|Based on current
+所选级别的学生；包含历史成绩，不以历史|students at the selected level; includes historical results regardless of historical
+名称筛除。推荐级别未确认者仅在有该级别历史时纳入。每个|names. Students with unconfirmed recommended levels are included only if they have history at this level. Each
+使用自己的最近两个有效日期比较；仅前后均有有效分数的学生纳入，每个|uses its own latest two valid dates; includes only students with valid scores at both dates. Each
+显示配对人数。|shows its matched sample size.
+比较日期|Comparison dates
+至|to
+至少两天|At least two dates
+配对学生|Matched students
+所选|Selected
+有效配对|Valid pairs
+平均变化|Average change
+达到教学提醒样本条件|Meets teaching alert sample criteria
+样本不足，不作整体结论|Insufficient sample for overall conclusion
+前次均分|Previous mean
+后次均分|Later mean
+同人变化|Within-student change
+配对覆盖|Matched coverage
+结论边界|Interpretation limits
+无配对|No matched pairs
+可作教学参考|Suitable for teaching reference
+样本不足|Insufficient sample
+至少|At least
+人且覆盖当前目标名单|students and coverage of current target roster
+才标为可作教学参考。原始分得分率变化用百分点，不表示能力增幅。|are needed for teaching reference. Changes in raw score percentages use percentage points, not increases in ability.
+持续低分学生|Students with persistent low scores
+正式成绩不使用原始分|Official results do not use raw-score
+规则。|rules.
+低分次数|Low-score attempts
+最近得分率|Latest score percentage
+暂无符合持续低分证据的学生。|No students meet the persistent-low-score evidence criteria.
+从一次分数走向可追溯的长期证据。|Move from individual scores to traceable long-term evidence.
+返回班级分析|Back to class analysis
+成长|Growth
+个人成长|Individual growth
+成长学生|Growth student
+暂无有效级别|No valid levels
+成长级别|Growth level
+暂无有效成绩类型|No valid result types
+成长成绩类型|Growth result type
+暂无技能|No skills
+成长技能|Growth skill
+暂无分项|No components
+起始日期|Start date
+成长起始日期|Growth start date
+结束日期|End date
+成长结束日期|Growth end date
+同级别、同成绩类型、同|Comparable only with the same level, result type and
+满分与评分步长才可比较。缺考、空白不补零；同学生同日同|maximum and scoring step. Absences and blanks are not zero; multiple same-day records for a student's
+多条成绩不擅自择一。|are not selected arbitrarily.
+已排除|Excluded
+个重复或冲突分项，建议到质量中心核对。|duplicate or conflicting components; review in Data quality.
+核查疑似重复|Review possible duplicates
+起始日期不得晚于结束日期。|Start date cannot be after end date.
+待实施|To implement
+待延时复测|Awaiting delayed reassessment
+已评估|Evaluated
+已归档|Archived
+达到成功标准|Met success criteria
+部分达到|Partially met
+尚未达到|Not yet met
+无法识别教学反馈格式，请核对原记录|Unrecognized teaching feedback format. Review original record.
+与独立产出任务|and independent production task
+请记录课堂实际独立产出或明确未能独立完成的观察|Record actual independent classroom production or observations of inability to complete independently.
+请填写延时检索实际证据、成功标准达成情况与下一步具体行动|Enter delayed retrieval evidence, achievement of success criteria and specific next action.
+与任务|and task
+学习目标|Learning objective
+学生能够做什么？|What can the student do?
+成功标准|Success criteria
+用可观察的产出说明达标条件|Describe achievement using observable output.
+独立产出任务|Independent production task
+撤去支架后，学生需要独立完成什么？|What must the student do independently after scaffolding is removed?
+学生实际产出|Actual student output
+实际学生产出|Actual student output
+记录学生实际说、写、做的内容；注明是否独立完成|Record what the student actually says, writes or does; indicate whether independently completed.
+学生自评（选填）|Student self-assessment (optional)
+学生依据|Student evidence
+自评；未收集可留空|self-assessment; leave blank if not collected.
+学生自评|Student self-assessment
+延时检索与下一步|Delayed retrieval and next steps
+延时检索实际证据|Actual delayed retrieval evidence
+新任务中学生能否无提示独立运用？记录真实表现|Can the student use it independently without prompts in a new task? Record actual performance.
+成功标准达成情况|Achievement of success criteria
+下一步具体行动|Specific next action
+继续练习、调整支架、再次产出或延时检索的具体安排|Plan continued practice, adjusted scaffolding, reproduction or delayed retrieval.
+课堂教学反馈|Classroom teaching feedback
+历史任务未使用结构化|Historical tasks did not use structured
+与学生产出记录，原观察保留，不自动补写。|and student output records. Original observations are retained; no automatic backfill.
+旧任务可继续原流程，或补充已知的真实课堂证据。|Continue the legacy workflow or add known authentic classroom evidence.
+添加|Add
+与学生产出|and student output
+未知教学反馈格式，请核对备份。|Unknown teaching feedback format. Check backup.
+确认已实施后，记录延时检索证据与下一步行动。|After confirming implementation, record delayed retrieval evidence and next action.
+真实产出，不自动推断掌握|Actual output, no automatic inference of mastery
+成功标准由教师根据实际产出判断，与复测分数变化分别记录。小组记录须注明观察范围，不自动认定每位学生达标。|Teachers judge success criteria from actual output, separately from reassessment score changes. Group records must identify observed scope; individual achievement is not assumed.
+历史|Historical
+固定名单|Fixed roster
+没有明确的有效基线成绩，无法建立量化干预|No clear valid baseline; quantitative intervention cannot be created.
+基线考试日期在未来，请先核对|Baseline assessment date is in the future. Verify first.
+选择符合条件的延时复测场次后，显示同一批学生的前后成绩。|Select an eligible delayed reassessment to display matched students' before-and-after scores.
+基线配对均值|Matched baseline mean
+复测配对均值|Matched reassessment mean
+观察变化|Observed change
+配对|Matched
+人；基线覆盖|students; baseline coverage
+已满足当前配对样本条件。|Current matched sample criteria met.
+样本不足，不作整体教学效果判断。|Insufficient sample to judge overall teaching impact.
+不同试卷难度可能影响结果，分数变化不能单独证明干预有效。|Paper difficulty may affect results; score change alone does not establish intervention effectiveness.
+部分试卷来源未知，必须由教师确认是新的独立任务，而非原题复做。|Some sources are unknown. Teachers must confirm a new independent task, not a repeat of original questions.
+查看配对学生原始分|View matched students' raw scores
+工作区已变化，请重新打开任务|Workspace changed. Reopen task.
+基线分数、日期或试卷来源已修改，请核对并建立新的干预记录|Baseline scores, date or source changed. Review and create a new intervention record.
+请填写实际诊断证据、练习行动、复测方式及有效复测日期|Enter diagnosis evidence, practice action, reassessment method and valid reassessment date.
+请填写实际实施日期及课堂证据，计划复测日期应晚于实施日期|Enter implementation date and classroom evidence. Planned reassessment must follow implementation.
+请确认独立新任务、有效配对成绩、教师观察及下一步行动|Confirm a new independent task, valid matched results, teacher observations and next action.
+复测评估已保存|Reassessment evaluation saved
+已记录实施，等待延时复测|Implementation recorded; awaiting delayed reassessment
+干预计划已保存|Intervention plan saved
+归档此跟进任务？保留所有诊断、行动和成绩证据。|Archive this follow-up? All diagnostic, action and score evidence is retained.
+已归档，记录保留|Archived; records retained
+实际诊断证据|Actual diagnostic evidence
+学生实际作答、观察到的困难（不是只写低分）|Actual student responses and observed difficulties, not just low scores
+针对性练习行动|Targeted practice action
+实施证据|Implementation evidence
+完成的练习、独立产出或实际观察|Completed practice, independent output or actual observations
+教师评估观察|Teacher evaluation observations
+是否出现可迁移的表现？还有哪些问题？|Did the student demonstrate transfer? What difficulties remain?
+计划复测日期|Planned reassessment date
+实际实施日期|Actual implementation date
+基线得分（全部有效对象）|Baseline score (all valid participants)
+固定跟进对象|Fixed follow-up participants
+不随之后|Does not change with later
+调整改变|adjustments
+已保存的基线或复测成绩与当前记录不一致。保留原快照，不能作为新的已核实结论。|Saved baseline or reassessment scores differ from current records. Original snapshots are retained, but cannot support a new verified conclusion.
+诊断与实施记录|Diagnosis and implementation records
+实施日期|Implementation date
+未实施|Not implemented
+教师观察|Teacher observations
+继续练习|Continue practice
+调整策略|Adjust strategy
+巩固与延时检索|Consolidation and delayed retrieval
+实施与延时复测|Implementation and delayed reassessment
+复测必须晚于实际实施日期，且级别、成绩类型|Reassessment must follow implementation, with matching level, result type,
+与评分结构一致。已知原卷复做不作为独立复测。|and scoring structure. Repeating the original paper is not an independent reassessment.
+选择有效复测场次|Select eligible reassessment
+请选择复测场次|Select reassessment session
+复测场次|Reassessment session
+已确认是学生独立完成的新任务，非原题复做，且测评条件可作为教学比较。|Confirmed as a new task completed independently, not a repeat, with conditions suitable for teaching comparison.
+下一步教学行动|Next teaching action
+评估后行动|Action after evaluation
+教学干预|Teaching intervention
+返回跟进任务|Back to follow-up tasks
+跟进|Follow-up
+计划|Plan
+确认复测评估|Confirm reassessment evaluation
+确认已实施|Confirm implementation
+诊断|Diagnose
+独立产出|Independent production
+延时检索|Delayed retrieval
+评估|Evaluate
+已有诊断与计划|Diagnosis and plan recorded
+已实施，等待独立证据|Implemented; awaiting independent evidence
+逾期待跟进|Overdue follow-up
+按计划复测日期|By planned reassessment date
+全部待跟进|All open follow-ups
+待复测|Awaiting reassessment
+逾期|Overdue
+全部任务|All tasks
+跟进状态|Follow-up status
+搜索教学跟进|Search follow-ups
+清除学生筛选|Clear student filter
+从学生或班级的教学建议、持续薄弱项中点击|From student or class recommendations or persistent weaknesses, select
+即可创建任务。量化基线及复测快照保存于本地备份。|to create a task. Quantitative baseline and reassessment snapshots are stored in the local backup.
+跟进任务|Follow-up tasks
+复测计划|Reassessment plan
+已逾期|Overdue
+证据已变化，待核对|Evidence changed; review required
+查看证据|View evidence
+继续跟进|Continue follow-up
+归档|Archive
+当前筛选没有跟进任务。|No follow-up tasks match the filter.
+旧教学观察|Legacy teaching observations
+旧记录没有完整基线与实施日期，保留原内容，不自动生成评估。|Legacy records lack a complete baseline and implementation date. Original content is retained; no automatic evaluation.
+查看历史观察|View historical observations
+学生不存在|Student does not exist
+该学生有关联历史，不能永久删除；请使用离校归档|This student has historical links and cannot be permanently deleted. Archive instead.
+未知操作|Unknown action
+数据尚未加载或已变化，请重新打开工作区|Data not loaded or changed. Reopen workspace.
+请先保存或取消未完成的测评草稿|Save or discard unfinished assessment drafts first.
+此操作不会保存当前编辑框中尚未保存的修改，继续？|This action does not save unsaved edits in the current editor. Continue?
+该学生有历史关联，请使用离校归档|This student has historical records. Archive instead.
+将|Move
+移出当前名单？保留|out of the current roster? Retain
+张历史测评表|historical assessment sheets
+条成绩及|scores and
+条相关教学跟进。|related follow-up records.
+至当前名单|to current roster
+永久删除|Permanently delete
+的学生资料？该学生没有关联历史成绩或测评名单。|student details? This student has no linked historical scores or assessment rosters.
+再次确认永久删除学生资料？|Confirm permanent deletion of student details again?
+已移出当前名单，历史成绩保留|Removed from current roster; historical scores retained
+已恢复学生|Student restored
+已删除无历史关联学生|Student with no historical links deleted
+未修改|Unchanged
+保留历史身份、测评和成绩，不加入当前名单或新测评。|Keep historical identity, assessments and scores; exclude from current rosters and new assessments.
+返回当前名单|Back to current roster
+离校归档|Archive departed student
+归档日期|Archive date
+成绩记录|Score records
+历史档案|Historical profile
+暂无离校归档学生。|No archived students.
+学生状态|Student status
+在校学生|Active students
+条相关跟进|related follow-ups
+离校归档仅移出当前名单，保留历史成绩。永久删除仅适用于没有任何历史关联的学生。|Archiving removes a student from the current roster only and retains history. Permanent deletion is limited to students with no historical links.
+恢复在校状态|Restore active status
+移出当前名单（离校归档）|Remove from current roster (archive)
+永久删除学生|Permanently delete student
+缺少有效学生、日期或考试级别|Missing valid student, date or exam level
+尚未触发专项教学提醒，继续收集独立表现。|No targeted teaching alert yet; continue collecting independent performance.
+最近日期存在重复或冲突分项，先核对数据。|Latest date has duplicate or conflicting components. Review data first.
+教学干预证据已变动或不完整，先核对原始记录。|Intervention evidence changed or is incomplete. Review original records.
+已有干预任务逾期，优先跟进。|An intervention is overdue; prioritize follow-up.
+已有干预任务，优先实施或独立复测，不重复创建。|An intervention already exists; implement or independently reassess before creating another.
+正式单项成绩低于本校下一等级推荐线|Official skill score below the school's next-level recommendation threshold
+补充近期同技能课堂证据，再决定具体教学目标。|Gather recent classroom evidence for the same skill before deciding a teaching target.
+正式成绩仅作报考建议及技能参考，不套用原始得分率阈值。|Official results inform exam recommendations and skill reference, not raw percentage thresholds.
+最近独立复测未观察到正向分数变化，结合实际作答重新诊断，不直接判定干预无效。|No positive score change in the latest independent reassessment. Re-diagnose using actual responses; do not conclude that intervention failed.
+最近最多三份已知不同来源任务中至少两次低于|At least two of the latest three tasks with known different sources are below
+且最新仍低于|and the latest remains below
+重复出现低分，但部分任务来源未知；先核实是否独立新任务。|Repeated low scores, but some task sources are unknown. Verify whether tasks are independently new.
+复测观察到正向变化且当前已达教学提醒线，建议巩固并延时检索。|Positive change observed in reassessment and current alert threshold met. Consolidate and use delayed retrieval.
+最近一次低于|Latest result below
+先检查实际作答，单次低分不等于持续薄弱。|Review actual responses first; one low score does not establish persistent weakness.
+同口径独立任务多次达到|Comparable independent tasks repeatedly meet
+教学挑战参考线，可尝试更高难度任务，不代表已掌握下一剑桥级别。|the teaching challenge threshold. Try harder tasks; this does not establish mastery of the next Cambridge level.
+当前成绩可作基线；有效独立任务不足或来源未知，暂不判断成长速度。|Current results provide a baseline. Too few valid independent tasks or unknown sources prevent a growth-rate judgment.
+没有有效同级别、同成绩类型证据|No valid same-level, same-result-type evidence
+先确认可用的证据|Verify available evidence first
+核对原始成绩、试卷来源或已变动的跟进记录。|Check original scores, paper sources or changed follow-up records.
+成绩与来源一致，冲突已解决后再判断。|Evaluate after scores and sources match and conflicts are resolved.
+核查完成后重新生成教学画像。|Regenerate the teaching profile after verification.
+完成已有教学跟进|Complete existing follow-up
+查看已有计划及实际课堂观察，按计划实施或复测。|Review the existing plan and actual observations; implement or reassess as planned.
+完成计划中已确认的成功标准与独立任务。|Complete confirmed success criteria and independent tasks in the plan.
+沿用已设定的复测日期，不重复建立任务。|Use the existing reassessment date; do not duplicate tasks.
+巩固|Consolidate
+撤去支架，在新语境中独立运用已练习的策略。|Remove scaffolding and apply practiced strategies independently in a new context.
+学生在新任务中独立完成目标，并提供适合该任务的作答证据。|Students independently achieve the target in a new task and provide relevant response evidence.
+使用不同材料进行延时检索。|Use different materials for delayed retrieval.
+诊断并改善|Diagnose and improve
+先观察实际作答，再决定练习目标。|Observe actual responses before setting a practice target.
+根据实际错误安排最小针对性练习。|Design the smallest targeted practice from actual errors.
+学生在新同类任务中独立应用目标策略；得分达到教师设定的掌握线，需结合实际错误及任务要求确认。|Students independently use the target strategy in a new task of the same type. Confirm teacher-set mastery criteria against actual errors and task requirements.
+使用不同材料独立复测，不重复原题。|Reassess independently with different materials, not original questions.
+暂无有效记录|No valid records
+查看对应分析|View relevant analysis
+查看已有跟进|View existing follow-up
+建立教学跟进|Create teaching follow-up
+当前优势线索|Current strength indicators
+最近练习中的高得分分项|High-scoring components in recent practice
+教学参考线）。单次高分不代表稳定掌握。|teaching reference threshold). One high score does not establish stable mastery.
+正式考试|Official exam
+独立证据|Independent evidence
+报考建议|Exam entry recommendation
+低于本校推荐线|Below school recommendation threshold
+当前已呈现的最近正式成绩分项未触发推荐线提醒；完整报考建议仍以全部有效单项为准。|Displayed recent official skill scores do not trigger an alert; a full exam recommendation requires all valid skill scores.
+盾牌与练习原始分不合并计算，不据此断定当前具体错因。|Shield results and practice raw scores are not combined and do not establish specific current causes of errors.
+教学画像|Teaching profile
+只读|Read-only
+教师决策|Teacher decisions
+最近正式|Latest official
+有效证据组|Valid evidence groups
+级别与成绩类型分开|Levels and result types kept separate
+待优先处理|Priority actions
+最多呈现|Showing up to
+分项冲突|Component conflicts
+不纳入成绩判断|Excluded from score judgments
+优先呈现待核查、已有跟进及最近练习中的行动建议；旧证据仍可通过下方级别与类型切换查看。教师需确认具体错因及成功标准。|Prioritizes verification, existing follow-ups and recent practice actions. Earlier evidence remains available by level and type. Teachers must confirm specific errors and success criteria.
+已离校：仅查阅历史，不新增干预。|Archived: historical review only, no new interventions.
+当前未触发优先干预规则。继续收集近期独立表现；单次高分或正式成绩不等于掌握。|No priority intervention triggered. Continue collecting recent independent performance; a single high or official score does not establish mastery.
+尚无有效成绩，先补充测评或课堂证据。|No valid results; add assessment or classroom evidence first.
+另有|Additionally
+项待处理，使用下方筛选查看分项。|items pending; use filters below to view components.
+先核查|Verify first
+已有跟进|Existing follow-up
+专项干预|Targeted intervention
+核查错题|Review errors
+重新诊断|Re-diagnose
+进阶挑战|Progression challenge
+继续观察|Continue observing
+正式成绩参考|Official result reference
+正式技能待关注|Official skill to monitor
+已离校|Archived
+暂无学生|No students
+教学决策学生|Student for teaching decisions
+教学决策考试级别|Exam level for teaching decisions
+教学决策成绩类型|Result type for teaching decisions
+当前推荐级别|Current recommended level
+未确认|Unconfirmed
+正式考试规则建议|Official exam rules recommendation
+分析级别依据实际历史成绩，而非推荐报考级别。|Analysis level is based on actual historical scores, not recommended exam entry level.
+教学提醒线及|Teaching alert and
+挑战参考线不是|challenge thresholds are not
+官方标准。只读分析，不自动修改学生、成绩或|official standards. Read-only analysis does not automatically change students, scores or
+基于实际成绩的证据分析|Evidence analysis based on actual results
+暂无有效历史成绩；请核查缺考、未录入或冲突记录。|No valid historical results; check absences, missing scores or conflicts.
+发现|Found
+项同日冲突，已排除冲突分数。|same-day conflicts; conflicting scores excluded.
+核对质量中心|Review in data quality center
+小组任务中的个人配对|Individual matched scores in group tasks
+个人任务|Individual task
+证据待核查|Evidence to verify
+个人观察变化|Individual observed change
+原任务样本条件未满足|Original task sample criteria not met
+查看记录|View record
+查看原始分|View raw scores
+近期首末观察变化|Recent first-to-last observed change
+天|days
+成长速度证据不足|Insufficient evidence for growth rate
+天（观察速率，非预测）|days (observed rate, not a forecast)
+独立来源未确认|Independent source unconfirmed
+建立教学跟进（教师确认）|Create teaching follow-up (teacher confirmation)
+学生画像|Student profile
+有效分项|Valid components
+同级别|Same level
+同成绩类型|Same result type
+核查、诊断与干预|Verification, diagnosis and intervention
+按技能评估|Evaluate by skill
+查看剑桥进阶挑战模块|View Cambridge progression challenge
+暂无有效证据|No valid evidence yet
+至不足|to below
+及以上|and above
+有效成绩|Valid results
+覆盖|Coverage
+的学生占比|of students
+名有效测评学生|students with valid results
+不计算低分学生占比|Low-score student proportion not calculated
+优先核查|Priority review
+达到共性候选规则|Meets shared-priority candidate criteria
+样本或覆盖不足，不作共性判断|Insufficient sample or coverage for a shared judgment
+个别|Individual
+小组核查候选|Group review candidate
+本次未触发低分提醒|No low-score alert for this assessment
+哪些|Which
+需要重点关注？|need priority attention?
+低分学生占比|Proportion of students with low scores
+该|This
+得分低于|score below
+的学生人数|number of students
+有效成绩学生人数；不是班级平均分。|number of students with valid scores, not the class mean.
+先列满足共性候选规则的|List first the
+再按低分学生占比从高到低排列。横条只表示有效成绩学生的分布；缺考、未录分及冲突不补零，也不计入横条。有效成绩人数不同的|meeting shared-priority criteria, then rank by low-score proportion. Bars show only valid-score distributions; absent, missing and conflicting scores are excluded, not zero. Components with different valid sample sizes
+分别计算。|are calculated separately.
+先核查实际作答。|Review actual student responses first.
+根据实际错误设计最小练习。|Design the smallest practice based on actual errors.
+独立完成一组同类型新任务。|Complete a new set of similar tasks independently.
+解释关键判断或作答依据。|Explain key decisions or response evidence.
+撤去支架，换用陌生语境或增加合理干扰信息；独立完成并解释策略如何迁移，而非单纯加题量。|Remove scaffolding, use unfamiliar contexts or suitable distractors. Complete independently and explain strategy transfer rather than simply adding questions.
+下一节课用不同材料进行延时检索。|Use different materials for delayed retrieval next lesson.
+暂无当前|No current
+教学重点|Teaching priorities
+暂无测评级别|No assessment levels
+教学重点级别|Teaching priority level
+暂无类型|No types
+教学重点成绩类型|Teaching priority result type
+暂无测评表|No assessment sheets
+教学重点测评表|Teaching priority score sheet
+中参与所选计分表的学生；不将不同级别、日期或试卷混合。原考试时|students in the selected sheet; do not mix levels, dates or papers. Original assessment-time
+不会被改写。|will not be rewritten.
+从同一测评的学生分项表现确定下一步课堂行动。|Determine next classroom actions from component performance in the same assessment.
+已可在班级分析中查看全部原始成绩。核实同卷后再生成班级教学重点。|All original scores are available in Class analysis. Confirm same paper before generating teaching priorities.
+查看班级成绩|View class results
+暂无可分析的历史测评表。|No historical assessment sheets to analyze.
+暂无|None yet
+证据覆盖|Evidence coverage
+人数|Students
+不含离校学生|Excludes archived students
+本表覆盖|Sheet coverage
+当前学生与历史名单交集|Current students overlapping historical roster
+不补零|Not filled with zero
+共性教学重点|Shared teaching priorities
+已确认同卷的汇总范围|Confirmed same-paper aggregation scope
+仅所选计分表|Selected sheet only
+正式成绩按本校下一等级单项参考线展示（未设规则的级别不作达标判断），不计算低于|Official results use school next-level skill thresholds (no judgment for levels without rules), not the proportion below
+的比例或课堂干预结论。|or classroom intervention conclusions.
+共性候选：至少|Shared-priority candidate: at least
+名有效成绩、覆盖本表当前参与学生|valid scores, covering current participants on this sheet
+其中|of which
+这些是可调整的教学参考规则，不代表官方标准；若本表只覆盖|These adjustable teaching rules are not official standards. If the sheet covers only
+部分成员，不推论整个|some members, do not generalize to the entire
+个冲突分项，已排除。|conflicting components excluded.
+正式参考|Official reference
+未设推荐线|No recommendation threshold
+共性候选|Shared-priority candidate
+覆盖不足|Insufficient coverage
+小组|Group
+未触发|Not triggered
+分项证据一览|Component evidence overview
+应测|Expected to assess
+低于参考线人数|Students below reference threshold
+有效人数|Valid student count
+判断|Judgment
+核心练习|Core practice
+挑战任务应根据真实表现分配，不自动给学生贴能力标签；单次成绩不证明持续薄弱。|Assign challenges based on real performance without labeling ability automatically; one assessment does not establish persistent weakness.
+待关注|To monitor
+高分线索|High-score indicator
+低于正式推荐线|Below official recommendation threshold
+建议核查|Review recommended
+专项练习|Targeted practice
+核查任务|Verification task
+针对性练习|Targeted practice
+挑战候选|Challenge candidate
+高分仅为任务分配线索，不代表稳定掌握。|High scores are task-allocation clues, not proof of stable mastery.
+未录分项|Unrecorded components
+冲突待核查|Conflicts to review
+暂无满足规则的共性重点|No shared priorities meet the criteria yet
+查看个别学生线索；覆盖不足时先补测，不强行形成全班结论。|Review individual indicators; complete assessment coverage before drawing class-wide conclusions.
+项共性候选，详见分项证据表。|shared-priority candidates; see component evidence table.
+分层学生名单|Differentiated student roster
+点击学生查看原始成绩，再进入个人教学画像或建立教师确认的跟进。待关注学生为诊断候选，并非已确认需要干预的名单。|Select a student to view original scores, teaching profile or teacher-confirmed follow-up. Students to monitor are diagnostic candidates, not confirmed intervention cases.
+建议挑战下一等级|Recommend next-level challenge
+建议巩固当前级别|Recommend consolidating current level
+先完成已有教学跟进|Complete existing follow-up first
+成绩或记录待核查|Scores or records to verify
+暂缺稳定表现证据|Stable performance evidence insufficient
+请选择当前分析级别和技能|Select current analysis level and skill.
+暂无更高等级规则|No higher-level rule
+分别安排）|arrange separately)
+教师选择对应技能）|teacher selects corresponding skill)
+暂无当前分析级别及所选技能的有效测评成绩。|No valid assessment result at this level and selected skill.
+请先选择学生当前练习的剑桥级别及技能。|Select the Cambridge level and skill currently practiced.
+当前最高支持级别为|Highest supported level is
+暂无更高等级的挑战规则。|No higher-level challenge rules yet.
+存在冲突正式成绩、当前测评分项冲突或已变动的干预证据，先核查。|Conflicting official results, current component conflicts or changed intervention evidence exist. Review first.
+已有未完成教学跟进，先复核任务与当前技能的关联，不重复安排。|An incomplete follow-up exists. Review its relevance to the current skill before scheduling another.
+最近一次所选技能成绩不完整，先补充完整独立任务。|Latest selected skill score is incomplete. Complete an independent task first.
+最近完整所选技能得分率低于|Latest complete selected skill score is below
+先核查实际作答并巩固。|Review actual responses and consolidate.
+只有一次所选技能测评，不能据此判断稳定表现。|Only one assessment of the selected skill; stable performance cannot be established.
+前一次所选技能存在同日分项冲突，先核查。|Previous selected skill has same-day component conflicts. Review first.
+最近两次任务的技能分项或评分结构不一致，不能直接比较。|The last two tasks have different skill components or scoring structures and are not directly comparable.
+最近两次任务的来源未知、重复或属于同一次测评，不能作为两次独立证据。|The last two tasks have unknown or repeated sources, or belong to the same assessment; they are not two independent pieces of evidence.
+最近两次任务间隔不足|The last two tasks are less than
+天，继续收集延时表现。|days apart; continue collecting delayed performance.
+最近所选技能测评已超过|Latest selected skill assessment is older than
+天，先采集近期表现。|days; gather recent evidence first.
+最近一次已达|Latest score reached
+但前一次未达，先用新任务核查稳定性。|but the previous one did not. Verify stability with a new task.
+当前级别该技能最近两次完整测评得分率均达到|The last two complete assessments of this skill at the current level both reached
+建议在教师核实独立完成情况后，尝试|After verifying independent completion, the teacher may recommend
+的挑战任务。这不是下一等级已掌握或正式报考达标的证明。|challenge tasks. This is not proof of next-level mastery or official exam readiness.
+依据当前级别的技能表现，判断是否适合尝试下一级剑桥任务。|Use current-level skill performance to decide whether to try next-level Cambridge tasks.
+暂无在校|No active
+进阶挑战当前|Progression challenge current
+当前分析级别|Current analysis level
+请选择当前级别|Select current level
+进阶挑战当前级别|Progression challenge current level
+任务类型|Task type
+进阶挑战成绩类型|Progression challenge result type
+先选级别|Select level first
+进阶挑战分析技能|Progression challenge skill
+例如：选择|For example, select
+即根据|to use
+的成绩判断是否适合挑战|results to determine whether to challenge
+仅用于筛选名单，与剑桥级别无固定对应关系。|is only a roster filter and has no fixed correspondence to Cambridge levels.
+仅在校学生|Active students only
+当前级别|Current level
+待选择|Not selected
+下一挑战级别|Next challenge level
+建议任务|Recommended task
+建议挑战|Recommended challenge
+下一等级|Next level
+仅所选技能|Selected skill only
+先核查实际作答|Review actual responses first
+稳定表现证据不足|Insufficient evidence of stable performance
+不以缺失成绩作低分|Missing scores are not treated as low scores
+待核查或跟进|Review or follow-up needed
+先处理已有问题|Resolve existing issues first
+建议挑战下一等级的暂行规则：最近两次同级别、同成绩类型、同技能及评分结构的完整测评，来源与事件不同且已知，每次得分率均达到|Provisional next-level challenge rule: two recent complete assessments of the same level, type, skill and scoring structure, with distinct known sources and sessions, each scoring at least
+间隔至少|at least
+天，最新一次在|days apart, with the latest within
+天内。教师仍须确认独立完成情况。建议仅针对所选技能的进阶任务，不等于具备下一等级的完整能力或正式报考资格。正式报考建议独立依据正式考试规则。|days. Teachers must confirm independent completion. The recommendation is for selected-skill challenge tasks only, not full next-level proficiency or official exam eligibility. Official entry recommendations follow separate official-result rules.
+不完整|Incomplete
+得分率）|score percentage)
+暂无所选技能测评|No assessment of selected skill
+无完整正式成绩|No complete official result
+暂无练习|No practice yet
+学生表现与进阶挑战建议|Student performance and progression recommendations
+不改|Does not change
+或成绩|or scores
+当前推荐报考级别|Current recommended exam entry level
+正式考试成绩及推荐级别|Official results and recommended level
+最近测评级别|Latest assessment level
+当前级别所选技能最近两次成绩|Latest two selected-skill results at current level
+学习判断与下一步|Learning judgment and next steps
+暂无在校学生。|No active students.
+无法加载当前页面|Could not load the current page
+原有成绩没有被清除。|Existing scores have not been erased.
+前往数据管理|Go to data management
+导出备份|Export backup
+重新加载|Reload
+的本机数据与已核对的历史结构不同，未自动修改。|local data differs from the verified historical structure; no automatic changes made.
+有未保存的成绩草稿，未执行归并。|Unsaved score drafts exist; consolidation not performed.
+工作区已变化，请重新加载。|Workspace changed. Reload.
+无法建立完整恢复点。|Could not create a full restore point.
+旧分表已自动归并，原始成绩已保留。|Legacy sheets consolidated; original scores retained.
+请粘贴两列：学校学号|Paste two columns: school ID
+含表头）。|including headers).
+请输入|Enter
+行调组记录。|roster reassignment rows.
+学号或|Student ID or
+名单内学号重复|Duplicate ID in roster
+站内学号重复|Duplicate ID in workspace
+找不到该学校学号|School ID not found
+学生已离校归档|Student is archived
+工作区在预览后已变化。请重新载入并核对。|Workspace changed after preview. Reload and review.
+人的当前|students' current
+历史成绩和草稿未改动。|Historical scores and drafts unchanged.
+不变|Unchanged
+调组预览|SET reassignment preview
+只更新当前|Update current only
+需核对|Needs review
+确认只更新|Confirm updating only
+按学号更新|Update by school ID
+不会新增学生，也不会改姓名、行政班|Does not add students or change names, homerooms,
+历史考试或草稿。|historical assessments or drafts.
+返回批量更新名单|Back to bulk roster update
+从|From
+复制两列：学校学号|copy two columns: school ID
+请包含表头，并将学号作为文本保留前导零。|Include headers and keep student IDs as text to retain leading zeros.
+粘贴学号和|Paste school ID and
+预览|Preview
+此学生的直接录分草稿与当前数据不一致。草稿仍保留；请核对后主动放弃此草稿再录。|This student's draft conflicts with current data. It is retained; review and explicitly discard it before re-entering scores.
+无法安全读取草稿|Cannot safely read draft
+另一页面已修改此草稿，请重新选择学生|Another tab changed this draft. Select the student again.
+草稿未保存|Draft not saved
+草稿已暂存|Draft autosaved
+尚未写入成绩|Scores not yet saved
+只放弃当前学生的直接录分草稿？已保存成绩不变。|Discard only this student's direct-entry draft? Saved results are unchanged.
+草稿已变化，请重新选择学生|Draft changed. Select student again.
+请选择考试和学生|Select assessment and student.
+该学生不在当前|This student is not in the current
+此学生已在同次同级别的另一张计分表中，请选择原计分表|This student already appears on another sheet for the same session and level. Select the original sheet.
+至少选择一个有效技能|Select at least one valid skill.
+的得分无效，范围|score is invalid; range
+请至少输入一个得分，或明确标记缺考|Enter at least one score or explicitly mark absent.
+本场有原录分窗口的未保存草稿。请先恢复并处理草稿，不会覆盖。|This session has an unsaved draft from the original entry screen. Restore and resolve it first; it will not be overwritten.
+成绩或草稿已变化，请重新载入核对|Scores or draft changed. Reload and review.
+确认将|Confirm adding
+加入|to
+的本次考试|this assessment
+新增该级别计分表）|create a score sheet for this level)
+本次会清除该学生部分已有成绩，确认更正？|This will clear some existing scores for this student. Confirm correction?
+选择已有考试|Select existing assessment
+选择级别|Select level
+请选择原表，避免重复录分|Select original sheet to avoid duplicate entry
+未记录试卷|Paper not recorded
+实际考试日期|Actual assessment date
+选择日期|Select date
+本场没有|This session has no
+计分表。保存第一位学生时经确认新增该级别，仍归属原考试。|score sheet. Confirm creation of this level when saving the first student; it remains in the same session.
+请核对日期及考试类型；不能确定的场次请先编辑测评资料。|Check date and assessment type. Edit assessment details first if uncertain.
+搜索姓名|Search name
+放弃当前直接录分草稿|Discard current direct-entry draft
+原考试名单|Original assessment roster
+不在原考试名单|Not on original assessment roster
+保存时确认加入|Confirm addition when saving
+本场有原录分窗口的未保存草稿，请先处理。|An unsaved draft exists in the original entry screen. Resolve it first.
+恢复原草稿|Restore original draft
+草稿已暂存 · 尚未写入成绩|Draft autosaved; scores not yet saved
+空白不是零分 · 已有成绩已回填|Blank is not zero; existing scores prefilled
+放弃当前草稿|Discard current draft
+保存成绩|Save scores
+保存并录入下一位|Save and enter next student
+选择考试 → 选择学生 → 填分。补录、修改无需重新导入。|Choose assessment, select student, enter scores. Complete or correct scores without reimporting.
+批量录分 / 新建测评|Bulk entry / Create assessment
+原录分草稿仍保留|Original entry draft retained
+草稿中心|Draft center
+录分草稿|Score drafts
+备份中的录分草稿|Score drafts in backup
+草稿不会随成绩自动恢复。完成成绩核对后，在草稿中心导入同一备份文件。|Drafts are not automatically restored with scores. After checking scores, import the same backup in Draft center.
+打开草稿中心|Open Draft center
+有未保存草稿。请先保存或导出并处理草稿，再覆盖工作区。|Unsaved drafts exist. Save or export and resolve drafts before replacing the workspace.
+有未保存草稿，请先在草稿中心处理|Unsaved drafts exist. Resolve in Draft center first.
+恢复、导出、放弃草稿均不修改已保存成绩。|Restoring, exporting or discarding drafts does not change saved scores.
+草稿|Drafts
+导出草稿|Export drafts
+完整备份（含草稿）|Full backup (including drafts)
+从备份恢复草稿|Restore drafts from backup
+整班录分草稿|Whole-class entry draft
+原场次已变更|Original session changed
+无法识别学生|Student not recognized
+放弃|Discard
+暂无未保存草稿。|No unsaved drafts.
+恢复冲突时保留原草稿，请先导出核对。|Conflicting drafts are retained. Export and review them first.
+放弃此未保存草稿？已保存成绩不变。|Discard this unsaved draft? Saved scores stay unchanged.
+草稿已变化|Draft changed
+不含草稿|No drafts included
+整班草稿格式无效|Invalid whole-class draft format
+草稿命名空间无效|Invalid draft namespace
+直接录分草稿无效|Invalid direct-entry draft
+无新草稿|No new drafts
+项冲突保留|conflicts retained
+份缺失草稿？|missing drafts?
+项冲突不会覆盖。|conflicts will not be overwritten.
+份草稿|drafts
+草稿恢复未完成|Draft restoration incomplete
+已保存成绩不变|Saved scores unchanged
+原计分表已不存在，请导出草稿核对|Original score sheet no longer exists. Export draft for review.
+无法唯一定位原计分表或学生，请导出草稿核查|Cannot uniquely identify original score sheet or student. Export draft for review.
+计分表已变化，请导出草稿核对|Score sheet changed. Export draft for review.
+目标已有草稿，不覆盖|A target draft already exists; not overwritten.
+该级别计分表已建立，将此草稿恢复至该表？|A score sheet now exists for this level. Restore this draft to it?
+草稿恢复校验失败|Draft restoration verification failed
+当前 SET|Current SET
+人未列入历史名单|students not on historical roster
+历史名单|Historical roster
+人。已录齐|students. Complete:
+人次|student entries
+另有|Additionally
+名学生未列入该历史名单，需确认是否参考。|students are not on the historical roster; confirm whether they participated.
+不同计分类型不可合并|Different scoring types cannot be merged.
+所选场次有未保存草稿，请先处理|Selected sessions have unsaved drafts. Resolve them first.
+选择统一考试类型|Select common assessment type
+考试类型不兼容|Incompatible assessment type
+确认这些是同一次考试？|Confirm these belong to the same assessment?
+只合并归属，计分表、日期、级别、成绩、反馈与考试 ID 均保留。|Only session grouping changes; sheets, dates, levels, scores, feedback and assessment IDs are retained.
+已合并显示场次，原始成绩未改变|Sessions grouped; original scores unchanged
+整班表格录分|Whole-class score table
+继续录分 · 备份与恢复|Resume entry, backup and restore
+固定考试场次|Fixed assessment session
+选择考试场次|Select assessment session
+选择该学生原始计分表|Select this student's original score sheet
+报告计分表|Report score sheet
+来源未填|Source not entered
+固定考试场次后连续生成学生报告。|Keep the assessment fixed and generate reports for students in sequence.
+本场有多张计分表，请明确选择。|Multiple score sheets for this assessment. Choose one.
+该学生在所选考试中暂无成绩。不会自动切换至其他考试。|This student has no scores for the selected assessment. The report will not switch to another assessment.
