@@ -1049,9 +1049,21 @@ function legacyScore(e,a){
  let unmapped=Object.keys(x).filter(k=>x[k]!=null&&!used.has(k));if(unmapped.length)throw Error('暂不兼容的计分字段：'+unmapped.slice(0,8).join(', '));
  if(!Object.keys(out).length)throw Error('无可转换的成绩');calculate(e,{scores:out});return{scores:out,absent:false};
 }
-function legacyAssessmentType(a,o){if(a.kind==='official')return 'Official Exam';let c=String(a.recordMeta?.category||o.recordMeta?.category||'').toLowerCase().replace(/[\s_-]/g,'');return ({baseline:'Baseline Test',midterm:'Mid-Semester Test',midsemester:'Mid-Semester Test',endterm:'End-of-Semester Test',endsemester:'End-of-Semester Test',final:'End-of-Semester Test',mock:'Mock Test'})[c]||assessmentType({kind:a.kind,name:a.recordMeta?.examLabel||o.name||''});}
+function legacyAssessmentType(a,o){
+ if(a.kind==='official')return 'Official Exam';
+ const categories={baseline:'Baseline Test',midterm:'Mid-Semester Test',midsemester:'Mid-Semester Test',endterm:'End-of-Semester Test',endsemester:'End-of-Semester Test',final:'End-of-Semester Test',mock:'Mock Test'};
+ for(const item of [o,a]){
+  const category=String(item.recordMeta?.category||'').toLowerCase().replace(/[\s_-]/g,'');
+  const type=categories[category]||assessmentType({kind:a.kind,assessmentType:item.assessmentType,eventName:item.eventName,name:item.recordMeta?.examLabel||item.name||''});
+  if(type!==UNCLASSIFIED_TYPE)return type;
+ }
+ return UNCLASSIFIED_TYPE;
+}
+function legacySessionKey(e){
+ return JSON.stringify([e.date,assessmentType(e),e.kind,e.set,e.level,e.speakingMax??null]);
+}
 function planLegacyMigration(raw){
- let d=legacyData(raw),students=[],exams=[],records=[],issues=[],profileIssues=[],studentMap=new Map(),oldExams=new Map(d.exams.map(e=>[e.id,e])),groups=new Map(),seen=new Set(),schoolIds=new Set();
+ let d=legacyData(raw),students=[],exams=[],records=[],issues=[],profileIssues=[],studentMap=new Map(),oldExams=new Map(d.exams.map(e=>[e.id,e])),groups=new Map(),disputed=new Set(),schoolIds=new Set();
  let counts=new Map();for(let s of d.students){let id=normalizeSchoolId(s.externalStudentId||'');if(id)counts.set(id,(counts.get(id)||0)+1);}
  for(let s of d.students){let level=legacyLevel(s.currentLevel)||'',name=rosterClean(s.name),set=rosterClean(s.setName)||'待确认',cls=rosterClean(s.className)||'待确认',schoolId=normalizeSchoolId(s.externalStudentId||''),nms=splitBilingual(name);
  if(!name){issues.push({name:s.id,exam:'学生资料',reason:'缺少姓名，需核对身份'});continue;}
@@ -1062,19 +1074,28 @@ function planLegacyMigration(raw){
  students.push(n);studentMap.set(s.id,n);}
  for(let a of d.attempts){let s=studentMap.get(a.studentId),o=oldExams.get(a.examId),level=legacyLevel(a.exam),name=s?.name||a.studentId;try{
  if(!s||!o||!level||!['practice','official','classroom'].includes(a.kind)||a.exam!==o.exam||a.kind!==o.kind||a.date!==o.date||!/^\d{4}-\d{2}-\d{2}$/.test(a.date))throw Error('学生或场次信息不完整 / 不一致');
- let key=JSON.stringify([a.examId,a.studentId]);if(seen.has(key))throw Error('同一学生同场次重复');seen.add(key);
  let set=String(a.setAtExam??'').trim(),cls=String(a.classAtExam??'');if(!set)throw Error('缺少考试时 SET，不能用当前 SET 代替');
  let sm=YLE(level)&&a.kind!=='official'&&typeof a.scores?.speaking_max==='number'?a.scores.speaking_max:null,type=legacyAssessmentType(a,o),src=String(a.source??o.source??'');
- let officialImport=a.kind==='official'&&String(o.id).startsWith('legacy-attempt:');
- // Old official imports used one synthetic exam per student. Consolidate only those known synthetic entries.
- let groupKey=JSON.stringify(officialImport?['official-import',a.date,level,set]:[a.examId,set,sm,type,src]);
- let sheet=JSON.stringify([d.workspaceId||'',groupKey]),eventKey=officialImport?['official-import',a.date]:type!=='Assessment'?[a.date,a.kind,type]:[o.id,type];
- let e=groups.get(groupKey)||{id:'legacy-'+encodeURIComponent(sheet),name:type,date:a.date,level,kind:a.kind,set,source:officialImport?'':src,standard:false,speakingMax:sm,roster:[],legacySheet:sheet,eventId:'legacy-event:'+encodeURIComponent(JSON.stringify([d.workspaceId||'',eventKey])),eventName:type,assessmentType:type};
- if(e.roster.some(r=>r.id===s.id))throw Error('同一学生在合并场次中存在多条记录，请核对');
+ const eventKey=type===UNCLASSIFIED_TYPE?[a.date,a.kind,type,o.id]:[a.date,a.kind,type];
+ const groupKey=JSON.stringify([eventKey,set,level,sm]);
+ const sheet=JSON.stringify([d.workspaceId||'',groupKey]);
+ let e=groups.get(groupKey)||{id:'legacy-'+encodeURIComponent(sheet),name:type,date:a.date,level,kind:a.kind,set,source:src.trim(),standard:false,speakingMax:sm,roster:[],legacySheet:sheet,eventId:'legacy-event:'+encodeURIComponent(JSON.stringify([d.workspaceId||'',eventKey])),eventName:type,assessmentType:type};
+ const studentKey=JSON.stringify([groupKey,s.id]);
+ const conflict='同一学生在本次考试有多条旧成绩，待核对后导入';
+ if(disputed.has(studentKey))throw Error(conflict);
  let result=legacyScore(e,a);
- if(!groups.has(groupKey)){groups.set(groupKey,e);exams.push(e);}e.roster.push({id:s.id,set,className:cls,...(a.gradeAtExam?{grade:a.gradeAtExam}:{})});records.push({examId:e.id,studentId:s.id,...result,legacyRef:JSON.stringify([d.workspaceId||'',a.id]),legacyExamId:o.id,legacySource:src,legacyScores:{...a.scores}});
+ if(e.roster.some(row=>row.id===s.id)){
+  disputed.add(studentKey);
+  e.roster=e.roster.filter(row=>row.id!==s.id);
+  records=records.filter(row=>row.examId!==e.id||row.studentId!==s.id);
+  issues.push({name,exam:a.date+' · '+level,reason:conflict});
+  throw Error(conflict);
+ }
+ if(!groups.has(groupKey)){groups.set(groupKey,e);exams.push(e);}
+ if(e.source!==src.trim())e.source='';
+ e.roster.push({id:s.id,set,className:cls,...(a.gradeAtExam?{grade:a.gradeAtExam}:{})});records.push({examId:e.id,studentId:s.id,...result,legacyRef:JSON.stringify([d.workspaceId||'',a.id]),legacyExamId:o.id,legacyExamName:o.name||'',legacyCategory:a.recordMeta?.category||'',legacySource:src,legacyScores:{...a.scores}});
  }catch(err){issues.push({name,exam:a.date+' · '+(level||a.exam),reason:err.message});}}
- let data={version:1,demo:false,students,exams,records,notes:[]};validateDB(data);
+ let data={version:1,demo:false,students,exams:exams.filter(e=>e.roster.length),records,notes:[]};validateDB(data);
  return{data,issues,profileIssues,sourceStudents:d.students.length,sourceRecords:d.attempts.length,sourceExams:d.exams.length,workspaceId:d.workspaceId||''};
 }
 function previewLegacy(raw){try{migrationRaw=raw;migrationPreview=planLegacyMigration(raw);migrationError='';}catch(e){migrationPreview=null;migrationError=e.message;}render();}
@@ -1106,25 +1127,33 @@ function migrationMergePlan(p,current){
  for(let e of p.data.exams)sourceMap.set(e.id,e);
  let refs=new Map();for(let rr of next.records)if(rr.legacyRef){if(refs.has(rr.legacyRef))throw Error('当前工作区存在重复迁移标识');refs.set(rr.legacyRef,rr);}
  let sheetRefs=new Map();for(let e of next.exams){for(const x of [e,...(e.mergedFrom||[])])if(x.legacySheet){if(sheetRefs.has(x.legacySheet)&&sheetRefs.get(x.legacySheet)!==e)throw Error('当前工作区存在重复迁移场次');sheetRefs.set(x.legacySheet,e);}}
- const sameBasis=(a,b)=>a.date===b.date&&a.level===b.level&&a.kind===b.kind&&a.set===b.set&&(a.speakingMax??null)===(b.speakingMax??null)&&String(a.source||'').trim()===String(b.source||'').trim();
+ const sameBasis=(a,b)=>legacySessionKey(a)===legacySessionKey(b);
  for(let rr of p.data.records){
   let e=sourceMap.get(rr.examId),sid=sidMap.get(rr.studentId),s=p.data.students.find(x=>x.id===rr.studentId),name=s?.name||rr.studentId,label=e.date+' · '+e.level+' · '+e.set;
   if(!sid){issue(name,label,'学生身份尚未确认');continue;}
   let ref=refs.get(rr.legacyRef);
-  if(ref){let ex=destMap.get(ref.examId);if(ref.studentId===sid&&ex&&ex.date===e.date&&ex.level===e.level&&ex.kind===e.kind&&ex.set===e.set&&(ex.speakingMax??null)===(e.speakingMax??null)&&equalScoreRecord(ref,rr))result.existingRecords++;else issue(name,label,'旧记录已导入，但内容或归属有变化，保留现有成绩');continue;}
-  let sameDay=next.records.filter(x=>x.studentId===sid).filter(x=>{let ex=destMap.get(x.examId);return ex&&ex.date===e.date&&ex.level===e.level&&ex.kind===e.kind;});
+  if(ref){let ex=destMap.get(ref.examId);if(ref.studentId===sid&&ex&&sameBasis(ex,e)&&equalScoreRecord(ref,rr))result.existingRecords++;else issue(name,label,'旧记录已导入，但内容或归属有变化，保留现有成绩');continue;}
+  let sameDay=next.records.filter(x=>x.studentId===sid).filter(x=>{let ex=destMap.get(x.examId);return ex&&ex.date===e.date&&ex.level===e.level&&ex.kind===e.kind&&assessmentType(ex)===assessmentType(e);});
   // For an untagged historical record, never guess paper identity based on scores alone.
-  if(sameDay.length){let identical=sameDay.filter(x=>{let ex=destMap.get(x.examId);return sameBasis(ex,e)&&!!String(e.source||'').trim()&&equalScoreRecord(x,rr)&&!x.legacyRef;});
+  if(sameDay.length){let identical=sameDay.filter(x=>{let ex=destMap.get(x.examId);return sameBasis(ex,e)&&!!String(e.source||'').trim()&&ex.source===e.source&&equalScoreRecord(x,rr)&&!x.legacyRef;});
    if(sameDay.length===1&&identical.length===1){result.existingRecords++;continue;}
    issue(name,label,'同日同级别已有成绩，可能重复或属于不同试卷；未覆盖');continue;
   }
   let target=sheetRefs.get(e.legacySheet);
   if(target&&!sameBasis(target,e)&&!(target.mergedFrom||[]).some(x=>x.legacySheet===e.legacySheet&&sameBasis(x,e))){issue(name,label,'已迁移场次的日期、来源或评分结构发生变化');continue;}
-  if(!target){let candidates=next.exams.filter(x=>!x.legacySheet&&sameBasis(x,e)&&!!String(e.source||'').trim());if(candidates.length>1){issue(name,label,'多个现有场次符合，需人工核对');continue;}
-   // Do not modify an existing non-migrated roster: keep imported sheet separate.
-   let id='import:'+encodeURIComponent(e.legacySheet);if(destMap.has(id)){issue(name,label,'场次 ID 冲突');continue;}
-   target={...e,id,roster:[]};next.exams.push(target);destMap.set(id,target);sheetRefs.set(e.legacySheet,target);result.addedSheets++;
+  if(!target&&assessmentType(e)!==UNCLASSIFIED_TYPE){
+   const candidates=next.exams.filter(x=>sameBasis(x,e));
+   if(candidates.length>1){issue(name,label,'同一考试存在多个可能的计分表，需核对');continue;}
+   target=candidates[0];
   }
+  if(!target){
+   const id='import:'+encodeURIComponent(e.legacySheet);
+   if(destMap.has(id)){issue(name,label,'场次 ID 冲突');continue;}
+   target={...e,id,roster:[]};next.exams.push(target);destMap.set(id,target);result.addedSheets++;
+  }
+  sheetRefs.set(e.legacySheet,target);
+  if(Array.isArray(target.scope)&&fields(target).some(f=>rr.scores[f.id]!=null&&!target.scope.includes(f.skill))){issue(name,label,'成绩超出现有考试的计分范围');continue;}
+  if(target.source&&rr.legacySource&&target.source!==rr.legacySource){issue(name,label,'原始记录与现有考试的试卷来源不同，需核对');continue;}
   let oldRow=e.roster.find(x=>x.id===rr.studentId);if(!oldRow){issue(name,label,'缺少历史名单');continue;}
   let destRow=target.roster.find(x=>x.id===sid);
   if(destRow&&(destRow.set!==oldRow.set||destRow.className!==oldRow.className)){issue(name,label,'历史名单信息不一致');continue;}
@@ -1320,17 +1349,57 @@ function nativeMergePlan(p,current){
   if(matches.length>1){issue(s.name,'学生资料','学校学号与内部身份冲突');continue;}
   let t=matches[0];if(t){if(t.schoolId&&s.schoolId&&t.schoolId!==s.schoolId||!schoolNamesMatch(t,{name:s.name,chineseName:s.chineseName||splitBilingual(s.name).chineseName,englishName:s.englishName||splitBilingual(s.name).englishName})){issue(s.name,'学生资料','身份或姓名冲突，未覆盖');continue;}r.matchedStudents++;sidMap.set(s.id,t.id);}else{next.students.push({...s});sidMap.set(s.id,s.id);r.addedStudents++;}}
  for(let e of p.data.exams){let roster=e.roster.map(s=>({...s,id:sidMap.get(s.id)}));if(roster.some(s=>!s.id)||new Set(roster.map(s=>s.id)).size!==roster.length){issue(e.name,e.date,'有学生身份未确认，未合并场次');continue;}let t=next.exams.find(x=>x.id===e.id||(x.mergedFrom||[]).some(y=>y.id===e.id));
+  if(!t&&e.legacySheet&&assessmentType(e)!==UNCLASSIFIED_TYPE){
+   const candidates=next.exams.filter(x=>x.legacySheet&&legacySessionKey(x)===legacySessionKey(e));
+   if(candidates.length>1){issue(e.name,e.date,'同一考试存在多个可能的计分表，需核对');continue;}
+   const target=candidates[0];
+   if(target){
+    const mismatchedPaper=target.source&&e.source&&target.source!==e.source;
+    const scope=target.scope&&new Set(target.scope);
+    const incomingSkills=scopeInfo(e,p.data.records.filter(x=>x.examId===e.id)).ids;
+    if(mismatchedPaper||!!target.standard!==!!e.standard||scope&&incomingSkills.some(skill=>!scope.has(skill))){issue(e.name,e.date,'现有考试的试卷或计分范围不同，需核对');continue;}
+    const byStudent=new Map(target.roster.map(row=>[row.id,row]));
+    if(roster.some(row=>{const prior=byStudent.get(row.id);return prior&&(prior.set!==row.set||prior.className!==row.className);})){issue(e.name,e.date,'历史名单信息不一致');continue;}
+    target.roster.push(...roster.filter(row=>!byStudent.has(row.id)));
+    eidMap.set(e.id,target.id);continue;
+   }
+  }
   if(t){let archived=!Array.isArray(e.mergedFrom)?(t.mergedFrom||[]).find(x=>x.id===e.id):null,basis=archived||t;let norm=x=>JSON.stringify([x.date,x.level,x.kind,x.set,x.source||'',x.speakingMax??null,fields(x).map(f=>[f.id,f.max,f.min,f.step]),x.scope||null]);if(norm(basis)!==norm(e)||JSON.stringify(basis.roster)!==JSON.stringify(roster)){issue(e.name,e.date,'已有场次的计分结构或名单不同，未覆盖');continue;}}
   else{t={...e,roster};if(t.legacySheet&&next.exams.some(x=>[x,...(x.mergedFrom||[])].some(y=>y.legacySheet===t.legacySheet))){issue(e.name,e.date,'已有同一来源场次，未自动重复添加');continue;}next.exams.push(t);r.addedSheets++;}
   eidMap.set(e.id,t.id);}
- for(let x of p.data.records){let sid=sidMap.get(x.studentId),eid=eidMap.get(x.examId),e=next.exams.find(y=>y.id===eid);if(!sid||!e){issue('成绩',x.examId,'学生或场次未确认');continue;}let same=next.records.find(y=>y.studentId===sid&&y.examId===eid);if(same){if(equalScoreRecord(same,x)){r.existingRecords++;const incoming=savedFeedback(x),existing=savedFeedback(same);if(incoming&&!existing){same.parentFeedback={...incoming};r.addedFeedback++;}else if(incoming&&existing&&JSON.stringify(incoming)!==JSON.stringify(existing))issue('家长反馈',e.date,'已有不同教师反馈，保留现有版本');}else issue('成绩',e.date,'已有不同成绩，保留现有值');continue;}let sameDay=next.records.find(y=>{let z=next.exams.find(a=>a.id===y.examId);return y.studentId===sid&&z&&z.date===e.date&&z.level===e.level&&z.kind===e.kind;});if(sameDay){issue('成绩',e.date,'同日同级别已有记录，未自动重复导入');continue;}next.records.push({...x,studentId:sid,examId:eid});r.addedRecords++;}
+ for(let x of p.data.records){let sid=sidMap.get(x.studentId),eid=eidMap.get(x.examId),e=next.exams.find(y=>y.id===eid);if(!sid||!e){issue('成绩',x.examId,'学生或场次未确认');continue;}let same=next.records.find(y=>y.studentId===sid&&y.examId===eid);if(same){if(equalScoreRecord(same,x)){r.existingRecords++;const incoming=savedFeedback(x),existing=savedFeedback(same);if(incoming&&!existing){same.parentFeedback={...incoming};r.addedFeedback++;}else if(incoming&&existing&&JSON.stringify(incoming)!==JSON.stringify(existing))issue('家长反馈',e.date,'已有不同教师反馈，保留现有版本');}else issue('成绩',e.date,'已有不同成绩，保留现有值');continue;}let sameDay=next.records.find(y=>{let z=next.exams.find(a=>a.id===y.examId);return y.studentId===sid&&z&&z.date===e.date&&z.level===e.level&&z.kind===e.kind&&assessmentType(z)===assessmentType(e);});if(sameDay){issue('成绩',e.date,'同日同级别已有记录，未自动重复导入');continue;}next.records.push({...x,studentId:sid,examId:eid});r.addedRecords++;}
  const noteIds=new Map(next.notes.map(n=>[n.id,n]));
  for(const n of p.data.notes){const label='教学记录';if(!n||typeof n.id!=='string'||!n.id){issue(label,'','记录缺少有效 ID，未导入');continue;}const prior=noteIds.get(n.id);if(prior){if(JSON.stringify(prior)!==JSON.stringify(n))issue(label,n.date||'','已有不同教学记录，保留现有内容');continue;}const i=n.intervention,examIds=[n.examId,i?.baseline?.examId,i?.retestId,i?.result?.baseline?.examId,i?.result?.post?.examId].filter(Boolean),studentIds=[n.studentId,...(i?.baseline?.rows||[]).map(x=>x.id),...(i?.result?.post?.rows||[]).map(x=>x.id),...(i?.result?.pairs||[]).map(x=>x.id)].filter(Boolean);if(!n.examId||examIds.some(id=>eidMap.get(id)!==id)||studentIds.some(id=>sidMap.get(id)!==id)){issue(label,n.date||'','历史场次或学生身份需核实，未重写教学证据');continue;}next.notes.push(n);noteIds.set(n.id,n);r.addedNotes++;}
  validateDB(next);return r;
 }
 const legacyPreview115=previewLegacy;
 previewLegacy=function(raw){importNative=false;legacyPreview115(raw);};
-function previewAnyBackup(raw){if(raw?.format==='cambridge-local'||raw?.schemaVersion===1&&Array.isArray(raw.attempts)){previewLegacy(raw);return;}importNative=true;migrationApplied=false;migrationRaw=raw;migrationError='';migrationPreview=null;migrationMerge=null;migrationFingerprint=JSON.stringify(db);migrationStorage=localStorage.getItem(KEY);try{let data=validateDB(JSON.parse(JSON.stringify(raw)));migrationPreview={data,issues:[],profileIssues:[],sourceStudents:data.students.length,sourceRecords:data.records.length,sourceExams:data.exams.length};migrationMerge=nativeMergePlan(migrationPreview,db.demo?{version:1,demo:false,students:[],exams:[],records:[],notes:[]}:db);}catch(e){migrationError=e.message;}render();}
+function normalizeImportedLegacySheets(data){
+ const drafts=data[R9_DRAFT_FIELD]||r9Incoming;
+ if(drafts?.legacy||drafts?.direct?.length)return data;
+ // Historical Atlas backups can already contain the split sheets. Use their
+ // confirmed event metadata and retain archived IDs for re-import and recovery.
+ const linkedIds=new Set(data.notes.flatMap(n=>[n.examId,n.intervention?.baseline?.examId,n.intervention?.retestId,n.intervention?.result?.baseline?.examId,n.intervention?.result?.post?.examId]).filter(Boolean));
+ const exams=data.exams.map(e=>{
+  if(!e.legacySheet||!e.eventId?.startsWith('legacy-event:')||e.mergedFrom||linkedIds.has(e.id))return e;
+  const type=assessmentType(e);
+  if(type===UNCLASSIFIED_TYPE||e.kind==='official')return e;
+  try{
+   const [workspace,old]=JSON.parse(decodeURIComponent(e.eventId.slice('legacy-event:'.length)));
+   if(!Array.isArray(old)||old.length!==3||old[0]!==e.date||old[1]!==e.kind||old[2]===type)return e;
+   const eventId='legacy-event:'+encodeURIComponent(JSON.stringify([workspace,[e.date,e.kind,type]]));
+   return {...e,eventId};
+  }catch{return e;}
+ });
+ let next={...data,exams};
+ for(const group of cohortGroups(exams,next)){
+  if(!group.safe||group.sheets.length<2||assessmentType(group.sheets[0])===UNCLASSIFIED_TYPE)continue;
+  if(!group.sheets.every(e=>e.legacySheet&&!e.mergedFrom&&!e.standard))continue;
+  if(!group.sheets.some(e=>linkedIds.has(e.id)))next=consolidationPlan(next,group.id).next;
+ }
+ return next;
+}
+function previewAnyBackup(raw){if(raw?.format==='cambridge-local'||raw?.schemaVersion===1&&Array.isArray(raw.attempts)){previewLegacy(raw);return;}importNative=true;migrationApplied=false;migrationRaw=raw;migrationError='';migrationPreview=null;migrationMerge=null;migrationFingerprint=JSON.stringify(db);migrationStorage=localStorage.getItem(KEY);try{let data=normalizeImportedLegacySheets(validateDB(JSON.parse(JSON.stringify(raw))));migrationPreview={data,issues:[],profileIssues:[],sourceStudents:data.students.length,sourceRecords:data.records.length,sourceExams:data.exams.length};migrationMerge=nativeMergePlan(migrationPreview,db.demo?{version:1,demo:false,students:[],exams:[],records:[],notes:[]}:db);}catch(e){migrationError=e.message;}render();}
 restoreBackup=async function(el){let file=el.files?.[0],serial=++importReadSerial;if(!file)return;try{if(file.size>40*1024*1024)throw Error('文件过大');let raw=JSON.parse(await file.text());if(serial!==importReadSerial)return;page='settings';settingsView='migration';previewAnyBackup(raw);window.scrollTo(0,0);}catch(e){if(serial!==importReadSerial)return;migrationPreview=null;migrationMerge=null;migrationError='读取备份失败：'+e.message;page='settings';settingsView='migration';render();}finally{el.value='';}};
 uploadLegacy=restoreBackup;
 const merge115=applyLegacyMerge;
