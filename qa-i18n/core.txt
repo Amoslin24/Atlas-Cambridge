@@ -1,0 +1,827 @@
+总览|Overview
+测评|Assessments
+班级|Classes
+学生|Students
+报告|Reports
+设置|Settings
+本机工作区|Local workspace
+演示数据|Demo data
+非真实学生|Not real student data
+全局学生搜索|Global student search
+搜索学生|Search students
+筛选|Filter
+人|students
+名学生|students
+名历史名单学生|students on the historical roster
+历史名单已录齐（不含缺考）|Complete on historical roster (excluding absences)
+来源待核实|Source unverified
+考试场次|Assessment session
+正式成绩|Official results
+正式|Official
+模拟|Mock
+练习|Practice
+课堂测评|Classroom assessment
+当前浏览器无法访问存储，或原有数据无法读取。已进入演示模式；不会覆盖原数据。|Browser storage or existing data could not be read. Demo mode is active; existing data will not be overwritten.
+请先在设置中恢复备份或创建空白工作区|Restore a backup or create an empty workspace in Settings first.
+另一个页面已更新数据。请先备份未保存内容并重新加载，未覆盖已有数据。|Another tab updated the data. Back up unsaved work and reload. Existing data has not been overwritten.
+未能保存|Could not save
+请确认这|Please confirm these
+张计分表属于同一次考试、同一份试卷和相同评分条件。确认后才汇总|score sheets are from the same assessment, paper and scoring conditions. Only then will results be aggregated for
+名学生；原始计分表、成绩和历史引用保留。|students. Original sheets, scores and historical references are preserved.
+已确认同卷，可以汇总分析|Same paper confirmed. Combined analysis is available.
+撤销同卷确认？原始成绩不会改变。|Revoke paper confirmation? Original results will not change.
+这些计分表不能安全合并：请先核对名单、评分结构和试卷。|These sheets cannot safely be consolidated. Check rosters, scoring structures and papers first.
+存在关联教学记录，请保留原表并先核对历史教学证据。|Linked teaching records exist. Retain the original sheets and review the evidence first.
+已有归并历史，需先核对新增加的原始表。|There is consolidation history. Review newly added original sheets first.
+归并前后数量不一致。|Record counts differ before and after consolidation.
+请先保存或取消成绩草稿，再归并。|Save or discard score drafts before consolidation.
+请确认：这|Please confirm: these
+张表是同一次、同级别、同卷测评。将归并为一张|sheets belong to the same assessment, level and paper. Consolidate into one sheet for
+人计分表，全部原始分、缺考状态、历史名单与试卷来源保留。系统自动保存归并前完整备份。继续？|students? All raw scores, absences, historical rosters and sources are retained. A full backup is saved first. Continue?
+工作区已变化，请重新载入。|Workspace changed. Reload first.
+无法建立归并前备份，未修改成绩。|Could not create a pre-consolidation backup. Scores are unchanged.
+归并完成|Consolidation complete
+原始成绩完整保留|All original scores retained
+历史计分表与来源|Historical sheets and sources
+张）|sheets)
+下载最近一次归并|Download latest consolidation
+数据整理前备份|Pre-cleanup backup
+计分表|Score sheet
+试卷来源未记录|Paper source not recorded
+学生名单有重叠，暂不合并统计。|Rosters overlap; combined statistics are unavailable.
+评分结构或技能范围不同，暂不合并统计。|Scoring structures or skill scopes differ; statistics are not combined.
+存在不同试卷来源，暂不合并统计。|Paper sources differ; statistics are not combined.
+已确认可比。|Comparability confirmed.
+部分试卷来源或场次归属未核实。当前仅汇总已录原始分，不代表同卷可比的能力结论。|Some sources or session links are unverified. Recorded raw scores are summarized for reference, not as a comparable proficiency measure.
+当前仅查看所选分表|Viewing selected sheet only
+已显示全部|Showing all
+请选择原始计分表|Select an original score sheet
+归并为一张计分表|Consolidate into one score sheet
+仅核实同卷|Confirm same paper only
+原始记录与核查|Original records and verification
+张计分表|score sheets
+查看全部学生|View all students
+选择原始计分表|Select original score sheet
+原始计分表|Original score sheet
+撤销同卷确认|Revoke paper confirmation
+录入|Enter
+编辑|Edit
+录入学生成绩|Enter student scores
+选择已有测评直接录分或导入|Select an existing assessment to enter scores or import
+也可以新建测评。|or create an assessment.
+返回首页|Back to home
+新考试|New assessment
+只考一个级别，或一次录入整个|Enter one level or all levels for a
+的多个级别。无需回到测评列表。|without returning to the assessment list.
+新建测评并录分|Create assessment and enter scores
+整个|Entire
+多级别录分|multi-level entry
+继续未保存草稿|Resume unsaved draft
+已有考试：补录|Existing assessments: add
+更正成绩|correct scores
+选择|Select
+和级别，找到本次考试后直接录分，或下载及上传|and level, then enter scores directly or download and upload
+全部|All
+录分|Score entry
+全部级别|All levels
+录分级别|Entry level
+张原始计分表|original score sheets
+直接录分|Direct score entry
+导入|Import
+没有符合条件的测评。|No matching assessments.
+未记录|Not recorded
+至少需要两次可比较、完整的测评。|At least two comparable, complete assessments are needed.
+有未保存草稿。开始新测评可能替换该草稿，继续？|An unsaved draft exists. Creating a new assessment may replace it. Continue?
+有未保存草稿。打开其他测评可能替换草稿，继续？|An unsaved draft exists. Opening another assessment may replace it. Continue?
+草稿无法自动保存|Could not autosave draft
+请填写名称、日期和|Enter a name, date and
+至少选择一个测评技能|Select at least one assessment skill.
+请选择实际参加本场考试的学生|Select the students who actually took this assessment.
+没有可恢复的草稿|No draft to restore
+同次考试|Same assessment
+切换级别|Switch level
+已录齐|Complete
+切换前请保存当前成绩；未保存草稿不会自动丢失。|Save current scores before switching. Unsaved drafts are retained.
+成绩已保存|Scores saved
+继续录入其他考试|Enter scores for another assessment
+返回成绩表|Back to score sheet
+考试类型|Assessment type
+待分类|Unclassified
+日期|Date
+教学|Teaching
+教学 SET|Teaching SET
+考试级别|Exam level
+口语满分（可选）|Speaking maximum (optional)
+只填写成绩单上的单项成绩。不从正式成绩反推|Enter individual official results only. Do not infer
+读写使用加权|Reading & Writing uses weighted
+原始得分；口语没有通用盾牌换算。|raw scores. There is no universal speaking shield conversion.
+写作录入任务总分；口语录入已按评分量表加权的总分。|Enter the writing task total and the speaking total weighted by the scoring rubric.
+确认名单并录入|Confirm roster and enter scores
+归属场次|Assessment session
+新增|Add
+级别记录；单独保留原始成绩。|level record; retain original scores separately.
+改为独立测试|Make a separate assessment
+测评设置|Assessment settings
+成绩录入表|Score entry table
+下载|Download
+模板|Template
+下载完整|Download full
+录入范围|Entry scope
+全部技能|All skills
+切换技能不清除已填成绩|Changing skills preserves entered scores.
+撤销批量操作|Undo bulk edit
+缺考|Absent
+量表评分|Rubric score
+题|questions
+满分|Maximum
+分|points
+结果|Result
+支持从|Paste a numeric range directly from
+复制数字区域直接粘贴。|into the table.
+方向键移动；空白不是零分。当前名单已锁定，避免录入过程中组别变化。|Use arrow keys to move. Blank is not zero. The roster is locked during entry.
+只需录入本场所选技能；未测不算缺项。|Enter only the skills assessed. Untested skills are not missing.
+确认保存成绩|Confirm and save scores
+新建测评|Create assessment
+草稿自动暂存|Draft autosaved
+空白不是零分。|Blank is not zero.
+空白不是零分|Blank is not zero
+返回录分入口|Back to score entry
+标记缺考将清除此学生已填写的成绩，继续？|Marking absent clears this student's entered scores. Continue?
+粘贴未应用：范围或分值无效|Paste not applied: invalid range or scores
+请选择考试类型和日期|Select assessment type and date
+已有同日期、同|An assessment already exists for the same date and
+同级别、同考试类型的计分表。若是同一次测评，请返回已有测评录分。仅在确为另一场考试时继续。|level and type. Use the existing assessment if it is the same session. Continue only for a separate assessment.
+至少录入一项成绩或缺考|Enter at least one score or mark absent.
+本次将清除|This will clear results for
+名学生原有成绩。确定保存？|students. Save anyway?
+引号不完整|Unclosed quotation mark
+请使用当前考试模板|Use the current assessment template.
+未知或重复学生|Unknown or duplicate student
+必须是|must be
+或|or
+分数无效|Invalid score
+核对通过|Validation passed
+行，将更新这些学生的草稿，继续？|rows will update these students' drafts. Continue?
+已加载，尚未正式保存|Loaded, not yet saved
+导入失败|Import failed
+教学跟进|Teaching follow-up
+记录实际观察、针对性练习与复测|Record observations, targeted practice and reassessment.
+新增记录|Add record
+教学观察|Teaching observation
+下一步|Next step
+复核|Review
+未定|Not set
+尚无教师确认的教学记录。|No teacher-confirmed teaching records yet.
+班级分析|Class analysis
+查看本次测评的结果与后续行动。|Review results and next steps for this assessment.
+没有符合筛选条件的测评。|No assessments match the filter.
+盾|shields
+名学生纳入平均|students included in average
+各|Each
+各技能平均成绩|Average by skill
+得分率|Score percentage
+按各|Based on valid scores for each
+的有效成绩计算|part
+请选择原始计分表进行历史对比。|Select an original score sheet to compare with history.
+请选择原始计分表记录或查阅教学跟进。|Select an original score sheet to record or review teaching follow-up.
+教学建议|Teaching recommendations
+核实为同场同卷后生成班级教学建议；当前原始分仅供查看。|Confirm the same session and paper before generating class recommendations. Raw scores are for reference only.
+成绩概览|Results overview
+学生明细|Student details
+对比分析|Comparison
+编辑成绩|Edit scores
+编辑测评|Edit assessment
+分析技能|Skill to analyze
+比较同一批学生的长期|Compare long-term
+表现。|performance for the same students.
+成长分析|Growth analysis
+班级教学重点|Class teaching priorities
+剑桥进阶挑战|Cambridge progression challenge
+平均成绩|Average score
+平均得分率|Average score percentage
+原始分汇总）|raw-score summary)
+本场录入完成|Entry completion
+非缺考学生|students not absent
+待补成绩|Scores to complete
+部分|Partial
+未录|Not entered
+班级分析视图|Class analysis view
+记录实际观察或学生作答证据（不是根据分数猜测错因）|Record observations or actual student responses, not inferred causes based on scores.
+最小下一步教学行动|Smallest next teaching action
+复核日期或方式（可选）|Review date or method (optional)
+教学跟进已记录|Teaching follow-up recorded
+恢复|Restore
+场考试？将替换当前工作区。请先备份当前数据。|assessments? This replaces the workspace. Back up existing data first.
+备份已恢复|Backup restored
+恢复失败|Restore failed
+此操作会替换当前|This will replace the current
+工作区。请确认已经导出备份。继续？|workspace. Confirm you exported a backup. Continue?
+已恢复演示|Demo restored
+空白工作区已建立|Empty workspace created
+无法保存|Unable to save
+合计|Total
+暂无有效成绩|No valid scores yet
+有效学生|Students with valid results
+技能|Skill
+题数|Questions
+原始满分|Raw maximum
+个口语环节|speaking components
+按量表评分|Rubric-based scoring
+盾；练习满分按量表设定|shields; practice maximum follows the rubric
+加权题段以原始满分为分母；例如|Weighted parts use raw maximum as denominator; for example
+为|is
+分。标准纸笔版，不混用|points. Standard paper-based format; do not mix
+格式。|formats.
+已撤销上次批量操作|Last bulk edit undone
+请先加载考试名单|Load the assessment roster first.
+请使用当前考试模板，必须有|Use the current template, which must include
+没有匹配本场的分数列|No score columns match this assessment.
+存在不属于本场考试的列|Columns do not belong to this assessment.
+缺考不能同时有分数|Absent students cannot have scores.
+已缺考，请将|Marked absent; change
+改为|to
+没有数据行|No data rows
+文件超过|File exceeds
+请拆分后导入|Split the file before importing.
+无效的|Invalid
+文件|File
+工作簿包含过多文件|Workbook contains too many files.
+工作簿目录无效|Invalid workbook directory.
+目录超出范围|Directory out of range.
+工作簿缺少|Workbook is missing
+不支持加密或超大工作表|Encrypted or oversized worksheets are unsupported.
+工作表数据损坏|Worksheet data is corrupt.
+解压数据过大|Decompressed data exceeds the limit.
+当前浏览器不支持该|This browser does not support this
+压缩方式，请使用|compression method. Use
+工作表长度不一致|Worksheet length mismatch.
+工作表|Worksheet
+无效|Invalid
+没有工作表|No worksheets
+工作表过多|Too many worksheets
+无法定位工作表|Could not locate worksheet
+不支持此工作表路径|Unsupported worksheet path
+工作表超过|Worksheet exceeds
+行|rows
+模板含公式，请粘贴为数值后导入|Template contains formulas. Paste as values before importing.
+工作表含|Worksheet contains
+错误值|error values
+个分数列。空白保留原草稿分数|score columns. Blank cells retain existing draft scores.
+名学生将因缺考清除已有分数。继续？|students will have existing scores cleared because of absence. Continue?
+已导入草稿，尚未正式保存|Imported into draft, not yet saved
+个题段已记录|parts recorded
+尚无成绩|No scores yet
+本场没有可展示的已录成绩。|No recorded scores are available for this assessment.
+本场尚无完整技能分，已录题段仍显示在成绩详情。|No complete skill score yet. Recorded parts remain visible in score details.
+趋势技能|Trend skill
+当前|Current
+只有|Only
+次同口径有效记录，暂不计算增长率。|valid comparable results; growth is not calculated yet.
+只比较同级别、同记录类型、同评分结构的完整技能。不同试卷难度可能影响变化。|Compare complete skills at the same level, record type and scoring structure. Paper difficulty may affect change.
+低于|Below
+尚未录齐技能|Incomplete skills
+缺项不作零分|Missing entries are not zero
+正式成绩单|Official statement of results
+正式技能成绩|Official skill scores
+分数区间|Score range
+课堂原始分|Classroom raw scores
+课堂自定义测评不换算剑桥分|Custom classroom assessments are not converted to Cambridge Scale scores.
+已确认标准卷|Standard paper confirmed
+模拟估算，非正式成绩|Mock estimate, not an official result
+条件参考：若为对应|Conditional reference: if this is the corresponding
+标准卷（来源尚未确认）|standard paper (source unconfirmed)
+不适用自动换算|Automatic conversion not applicable
+口语按正式评分量表记录|Speaking is recorded using the official scoring rubric
+须符合标准卷原始满分|Must match the standard paper raw maximum
+参考下限|Reference lower bound
+高于|Above
+参考上限|Reference upper bound
+超出参考范围|Outside reference range
+不外推精确分值|No precise extrapolation
+分数区间（单技能）|Score range (single skill)
+换算|Conversion
+最近正式考试|Latest official exam
+暂无正式成绩。模拟成绩不代表已取得|No official results yet. Mock scores do not establish an attained
+等级。|level.
+未录齐全项|Not all skills recorded
+正式成绩单记录；不代表当前全部能力。|Official statement record; not a complete measure of current ability.
+行政班|Homeroom
+未登记|Not registered
+推荐级别|Recommended level
+当前设备|This device
+条成绩记录|score records
+本地数据|Local data
+切换学生|Switch student
+本技能只有|This skill has only
+个评分维度，使用右侧条形图，避免失真的雷达图。|scoring dimensions; use the bar chart to avoid a misleading radar chart.
+未测|Not assessed
+未测维度留空，不补零、不闭合|Untested dimensions remain blank, not zero; the polygon is not closed.
+未录入|Not entered
+正式单项成绩|Official individual skill score
+本场缺考或无已录成绩，无法绘图。|Absent or no scores recorded; chart unavailable.
+正式分技能画像|Official skill profile
+暂无已录题段。|No recorded parts yet.
+雷达图|Radar chart
+能力雷达图|Skill radar chart
+按本场实际已测内容绘制|Based on the skills actually assessed
+雷达图技能|Radar chart skill
+缺项|Missing
+正式成绩保持原单位，不套用练习得分率颜色。|Official results retain their original units, not practice percentage colors.
+班级成绩热力图|Class score heatmap
+纵轴学生|Rows: students
+横轴|Columns:
+正式技能|official skills
+点击姓名看个人档案|Click a name to view the student profile
+热力图技能|Heatmap skill
+有效|Valid
+状态|Status
+已录|Recorded
+请填写|Enter
+官方标准练习卷来源（书名|Official standard practice paper source (book title
+版本）|edition)
+确认|Confirm
+为对应级别的|is the corresponding level's
+标准练习卷？确认后此场完整技能将显示模拟换算。|standard practice paper? Confirm to display mock conversions for complete skills.
+已确认标准卷；模拟换算已更新|Standard paper confirmed; mock conversion updated
+旧记录未标记为标准卷。下方仅提供条件参考；核实试卷后可确认。|This record is not marked as a standard paper. Conditional references only; confirm after checking the paper.
+标准练习卷|Standard practice paper
+全技能|All skills
+未选择|Not selected
+按已录推定）|inferred from recorded scores)
+范围未确认）|scope unconfirmed)
+本场测评范围|Assessment scope
+只勾选实际测试的技能。|Select only the skills actually tested.
+历史记录按已录技能推定，点击选项可明确确认。|Historical scope is inferred from recorded skills. Select to confirm explicitly.
+请确认本场的实际测试范围。|Confirm the actual assessment scope.
+已有成绩的技能不可取消。|Skills with scores cannot be deselected.
+测评范围|Assessment scope
+选择全部可用技能|Select all available skills
+确认当前范围|Confirm scope
+实际参加考试的学生|Students who took the assessment
+已选|Selected
+默认选中推荐级别与试卷相同的学生，可自行调整。|Students with matching recommended levels are selected by default; adjust as needed.
+仅推荐同级别|Matching recommended level only
+本|This
+全选|Select all
+清空|Clear
+待确认|To confirm
+行政班未登记|Homeroom not registered
+暂无学生，请先添加名单。|No students yet. Add a roster first.
+项|items
+分值错误|Invalid score
+本场范围|Assessment scope
+错误|Error
+全部考试级别|All exam levels
+班级考试级别|Class exam level
+场次|Session
+考试时|At the time of assessment
+级别|Level
+范围|Scope
+类型|Type
+本场录入|Entry progress
+操作|Actions
+录入成绩|Enter scores
+编辑资料|Edit details
+上传|Upload
+分析|Analyze
+暂无匹配测评。|No matching assessments.
+短文本主旨|Main idea of short texts
+让学生用自己的话说出通知要求谁做什么，区分关键词和整条信息。|Ask students to explain who a notice addresses and what it requires, distinguishing keywords from the whole message.
+找出对象、行动、条件；遮住选项先概括，再排除意思相近但要求不同的选项。|Identify audience, action and conditions. Cover the options, summarize first, then eliminate similar options with different requirements.
+用|Use
+条新通知独立选择并解释关键词；隔一节课再检索。|new notices for independent choices and explanations; retrieve again after a lesson.
+信息与条件匹配|Matching information and conditions
+给一组需求和两份相近文本，检查学生是否遗漏条件或只找相同单词。|Use a set of requirements and two similar texts to check whether students miss conditions or rely on matching words.
+圈出每项需求的必备条件，在候选文本标记对应证据，再排除不满足条件的选项。|Circle essential conditions, mark supporting evidence in candidate texts, then eliminate options that fail the conditions.
+更换人物、主题和同义表达，独立完成|Change the people, topics and paraphrases; independently complete
+项匹配并说明证据。|matches and explain the evidence.
+长文理解与证据|Long-text comprehension and evidence
+选|Choose
+道不同类型的题，要求学生先指出原文再解释为什么选该项；核查细节、主旨与推断。|questions of different types. Ask students to point to the text and explain their choice; check detail, main idea and inference.
+先区分问题类型，定位相关句；用自己的话解释证据与答案的关系，并排除一个干扰项。|Identify the question type and relevant sentence, explain the evidence in your own words, and eliminate a distractor.
+用一篇新短文完成|Use a new text to complete
+题，至少一道推断题写出证据；延时复测。|questions, including written evidence for an inference. Reassess later.
+篇章衔接|Text cohesion
+从错题选两个空格，检查学生能否解释前后句关系、代词指向及时间线。|Choose two missed gaps; check links between sentences, pronoun references and timeline.
+在空格两侧标记指代词、连接词及重复概念；预测句子作用，再选择并读通整段。|Mark references, connectors and repeated ideas around the gap; predict the sentence's function, choose and reread.
+使用不同主题的|Use
+个新空格，每次写一个衔接证据；隔日独立完成。|new gaps on different topics; write one cohesion clue each. Complete independently the next day.
+语境词汇与搭配|Vocabulary and collocations in context
+让学生在无选项条件下说出空格需要的意思，比较近义词与常见搭配。|Ask students to predict the meaning without options and compare near-synonyms and common collocations.
+先判断词性和语义，再比较搭配，读回整句及相邻句。把错项记录成|Identify word class and meaning, compare collocations, then reread the sentence and adjacent sentences. Record errors as
+而非孤立单词。|rather than isolated words.
+用新语境完成|Use a new context to complete
+个词汇空格，至少用两个正确搭配独立造句。|vocabulary gaps and independently write sentences using at least two correct collocations.
+语法与功能词|Grammar and function words
+个错空，检查学生能否判断缺少的是介词、助动词、代词、连接词或其他词。|missed gaps; check whether students can identify the missing preposition, auxiliary, pronoun, connector or other word.
+观察空格左右，标记句子结构与语义关系，先预测词类再填一个词，最后读通全文。|Inspect both sides of the gap, mark structure and meaning, predict word class, fill one word and reread the text.
+换一篇邮件或短文完成|Use a new email or short text to complete
+个新空；下一节课无提示检索同类结构。|new gaps; retrieve the same structure without prompts next lesson.
+词义与定义匹配|Matching words and definitions
+用图片或简短英文定义检查学生是否认识词义，还是仅在拼写上失分。|Use pictures or short English definitions to distinguish vocabulary understanding from spelling errors.
+从定义中找类别、用途和特征；先口头说词，再准确拼写，建立定义与词块的联系。|Identify category, purpose and features in a definition; say the word, spell it accurately and connect it to a chunk.
+个新定义独立匹配并写词；延时从定义回忆单词。|new definitions for independent matching and spelling; retrieve words from definitions later.
+图文细节判断|Picture and text detail judgments
+要求学生指出图片中支持判断的位置、人物、动作或数量。|Ask students to point out the location, person, action or quantity that supports their judgment.
+先读句子，圈出关键名词、动作和位置，逐项与图片比较，再判断正误。|Read the sentence, circle nouns, actions and positions, compare each with the picture, then decide true or false.
+用新图完成|Use a new picture to complete
+个判断并改正错误句子。|judgments and correct false sentences.
+单词拼写|Spelling
+让学生先说出图中词汇，再写出词，区分词汇识别和拼写问题。|Ask students to say then write the pictured word to distinguish recognition from spelling difficulties.
+听音分段、按音形关系拼写；写完遮住原词重新写，不只抄写。|Segment the sounds and spell using sound-letter links; cover the model and write again, rather than copying.
+个新图或听写独立拼写；隔日不看词表再测。|new pictures or dictated words for independent spelling; retest the next day without the word list.
+对话理解与回应|Understanding and responding to dialogue
+读一段问答，检查回应是否满足提问内容和交际意图。|Read a question and answer; check whether the reply addresses both content and communicative intent.
+圈出疑问词、时态或说话意图；先口头回应，再选择最自然、最相关的句子。|Circle question words, tense or intent; reply orally first, then choose the most natural and relevant sentence.
+使用|Use
+个新对话缺口，学生独立完成后与同伴真实问答。|new dialogue gaps; complete independently, then practise a real exchange with a partner.
+图文语境名词填空|Picture-based noun gap fill
+检查学生能否识别图片名词并用句子线索找到合适词。|Check whether students recognize pictured nouns and use sentence clues to select the word.
+先读句子与相邻信息，再匹配图片及词义，准确抄写单词。|Read the sentence and nearby information, match the picture and meaning, then copy the word accurately.
+换一篇图文短文独立完成五个名词空格。|Independently complete five noun gaps in a new illustrated text.
+看图理解与单词作答|Picture comprehension and one-word answers
+先口头回答图片故事问题，区分理解和拼写困难。|Answer picture-story questions orally first to distinguish comprehension and spelling difficulties.
+圈出疑问词，在对应图片找到人物、动作或物品，用一个词回答并检查拼写。|Circle question words, locate the person, action or object, answer with one word and check spelling.
+用新图片故事独立完成五个单词问答。|Independently answer five one-word questions on a new picture story.
+短文语境选词与主旨|Contextual word choice and main idea
+让学生说明空格前后线索，并口头概括整篇内容，区分选词与主旨困难。|Ask students to explain clues around gaps and summarize the whole text to distinguish word-choice and main-idea difficulties.
+先快速读全文，判断词性及上下文，再从词库选择；最后用一句话概括并选标题。|Skim the text, identify word class and context, choose from the word bank, summarize in one sentence and select a title.
+新短文填空加标题题，独立解释两个空格的线索。|Complete a new gap-fill text and title task, independently explaining clues for two gaps.
+故事细节与句子补全|Story details and sentence completion
+请学生指出对应故事句并检查答词数量、拼写及句意。|Ask students to identify the supporting sentence and check word count, spelling and meaning.
+先读题干定位人物、时间和动作，在故事中找证据，按题干结构写所需词数，再检查。|Identify people, time and actions in the question; find evidence, write the required number of words and check.
+新故事完成|Use a new story to complete
+个句子补全；延时复测不同故事。|sentence completions; reassess later with a different story.
+看图造句与回答|Picture-based sentences and answers
+检查学生能否先口头说出完整的主谓结构，再写在纸上。|Check whether students can say a complete subject-verb sentence before writing it.
+观察人物、动作和位置，用句型支架示范一次；撤掉支架，独立写完整句并自查。|Observe people, actions and positions, model once with a sentence frame, remove support and write complete sentences independently.
+新图片独立回答和造句，按任务要求检查意思、语法和拼写。|Use a new picture for independent answers and sentences; check meaning, grammar and spelling against the task.
+看图叙事|Picture-based storytelling
+让学生先按图片顺序口头复述，检查是否覆盖全部情节、时态与连接。|Ask students to retell in picture order, checking all events, tense and links.
+规划三幅图，独立写故事；核对内容、时态、连接及本级字数要求。|Plan the three pictures and write independently; check content, tense, links and the level's word limit.
+更换三图独立写作，按对应评分量表核查，不只改原作文。|Write independently from three new pictures and assess with the relevant rubric, not just revise the original.
+邮件任务完成|Email task achievement
+核查题目要求的每个信息点是否回应，再看表达和语法。|Check that every required point is addressed before reviewing expression and grammar.
+圈出要点、读者与目的，写简短提纲，独立写作后按任务要求逐项自查。|Circle key points, audience and purpose; outline, write independently and self-check each requirement.
+换一个邮件主题，按本级字数和评分标准独立写作。|Write an email independently on a new topic using the level's word count and rubric.
+文体与表达|Genre and expression
+检查文体、读者、任务要点及组织是否符合题目。|Check genre, audience, task points and organization against the prompt.
+先确定目的和语气，组织段落及连接，独立写作后按评分量表修改。|Establish purpose and tone, organize paragraphs and links, write independently and revise using the rubric.
+换同类型的新题独立写作，重点检验任务完成与语言使用。|Write independently on a new task of the same type, focusing on task achievement and language use.
+议论文组织与论证|Essay organization and argument
+检查观点、题目要求的论点和支持理由是否齐全。|Check that the position, required arguments and supporting reasons are all present.
+列观点及理由，用主题句组织段落，补充例证并检查衔接与结论。|List points and reasons, use topic sentences, add examples and check cohesion and conclusion.
+新题独立完成一篇短文，按本级字数及评分量表复核。|Write independently on a new prompt and review against the word count and rubric.
+听辨人物与描述|Listening for people and descriptions
+让学生听两条人物描述，指出图片里用于区分人物的动作、衣着或位置。|Listen to two descriptions and identify the actions, clothing or positions distinguishing the people in the picture.
+先观察相似人物的差异，再听名字与描述组合；听完核对，不只捕捉名字。|Compare similar people before listening for names and descriptions together; verify after listening.
+使用新图片和|Use a new picture and
+条录音独立连线；隔日复测。|recordings for independent matching; reassess the next day.
+听力笔记与拼写|Listening notes and spelling
+区分没听到信息、写错拼写和数字辨认三个可能问题。|Distinguish missed information, spelling errors and difficulty recognizing numbers.
+看空格预测答案类型，第一遍记录关键信息，第二遍检查数字、拼写与单位。|Predict answer type, record key information on the first listen, check numbers, spelling and units on the second.
+新录音完成|Use a new recording to complete
+个笔记空，按正确内容和拼写检查。|note gaps; check accurate content and spelling.
+听取具体信息|Listening for specific information
+对比三张相似图片，检查学生能否听出决定答案的差异。|Compare three similar pictures and check whether students hear the decisive differences.
+听前圈题目关键词，标记图片差异；留意|Circle question keywords, mark picture differences, and listen for
+等修正表达，听后用证据排除干扰项。|and other corrections; use evidence to eliminate distractors.
+新对话独立选择|Use new dialogues for independent choices on
+题，每题说明一个听到的关键线索。|questions, explaining one key listening clue for each.
+听力信息匹配|Listening information matching
+检查学生能否将说话者、对象或活动与具体细节正确联系。|Check whether students link speakers, people or activities to the correct details.
+听前辨别选项差异，听时记下关键搭配及修正信息，再逐项匹配。|Identify option differences beforehand, note key collocations and corrections while listening, then match.
+换一组人物与活动，独立完成|Use new people and activities; independently complete
+项匹配并核对录音。|matches and verify against the recording.
+听力主旨与交际意图|Listening for gist and intent
+播放短对话，要求先说出大意或说话目的，再看选项。|Play a short dialogue, ask for gist or speaker purpose before showing the options.
+第一遍概括整体意思，第二遍用语气、关键词和改述核对；不只选听到同词的选项。|Summarize the overall meaning first; verify with tone, keywords and paraphrase on the second listen, not just matching words.
+新短录音独立完成|Independently complete
+题，并用一句话概括其中两段。|questions on new clips and summarize two in one sentence each.
+听力细节与观点|Listening for details and opinions
+检查学生是否区分事实、说话者意见及问题所问对象。|Check whether students distinguish facts, speaker opinions and the subject of the question.
+听前确定问题焦点，听时记录证据和转折，第二遍核查观点归属或细节。|Identify the question focus, note evidence and contrasts, then verify whose opinion or which detail was given.
+新访谈或对话独立完成|Use a new interview or dialogue to complete
+题，复听时指出支持答案的表达。|questions independently; identify supporting expressions on replay.
+听指令与位置|Listening to instructions and locations
+用简短口头指令检查颜色、位置、物品及书写信息是否能同时处理。|Use short spoken instructions to check simultaneous processing of colors, positions, objects and writing.
+先指认对象，再听完整指令并行动；第二遍检查颜色、位置或单词。|Identify the object, listen to the full instruction and act; check color, position or word on the second listen.
+新图独立完成|Use a new picture to follow
+条指令，不提供逐词提示。|instructions independently without word-by-word prompts.
+词形变化|Word formation
+检查空格词性、词根意义及否定前后缀，而不是只看词尾。|Check word class, root meaning and negative affixes rather than endings alone.
+从句子结构预测名词、动词、形容词或副词；形成词族并检验意义和拼写。|Predict noun, verb, adjective or adverb from structure; form a word family and check meaning and spelling.
+用新词根完成|Use new word roots to complete
+个空格，独立说明词形选择。|gaps and explain the chosen forms independently.
+同义句改写|Key word transformation
+检查是否保持原意、使用指定词及满足词数限制。|Check that meaning is preserved, the specified word is used and the word limit is met.
+识别原句核心意思和目标结构，对照示范，再独立改写并检查语法和语义。|Identify the original meaning and target structure, compare a model, rewrite independently and check grammar and meaning.
+个不同语境的改写题检验同一结构，记录部分得分。|transformations in different contexts to test the same structure; record partial marks.
+口语表达与互动|Speaking and interaction
+用对应级别的两项短口语任务及评分量表，确认表达、互动或发音的具体困难。|Use two short level-appropriate speaking tasks and the rubric to identify specific expression, interaction or pronunciation difficulties.
+先示范可用语言，再做信息差或问答，撤除支架后让学生独立表达并回应同伴。|Model useful language, use an information gap or Q&A, remove support and let students express ideas and respond independently.
+用新图片或话题录一次短口语，按评分量表复核。|Record a short speaking task on a new picture or topic and review against the rubric.
+阅读理解|Reading comprehension
+选一篇对应级别的新短文，检查主旨、细节、词义和推断，定位真实困难。|Choose a new level-appropriate text to check gist, detail, vocabulary and inference and locate actual difficulties.
+根据诊断结果选择最小练习：定位证据、词块或篇章衔接，不预先断定错因。|Select the smallest practice based on diagnosis: evidence, chunks or cohesion; do not assume the cause.
+新文本独立完成|Independently complete
+题，记录实际错误并延时复测。|questions on a new text, record actual errors and reassess later.
+书面表达|Written expression
+用对应级别的短写作任务与量表检查内容、组织及语言。|Use a short level-appropriate writing task and rubric to check content, organization and language.
+按观察到的困难选择一个写作目标，示范后撤掉支架，独立修改和重写。|Choose one writing target based on observed difficulties; model, remove support, revise and rewrite independently.
+新题独立写作，按相同量表复核目标。|Write independently on a new prompt and review the target using the same rubric.
+听力理解|Listening comprehension
+用简短录音分别检查主旨、细节、拼写和干扰信息。|Use short recordings to assess gist, details, spelling and distractors separately.
+根据具体错误选择听前预测、信息定位或听后核查，避免只反复播放整段。|Select prediction, information location or checking based on the error; avoid simply replaying the whole recording.
+更换录音独立完成同类任务，记录证据。|Complete a similar task independently with a new recording and record evidence.
+语言运用|Use of English
+用语境填空、词形变化及改写短任务核实具体语言困难。|Use short contextual gap fills, word formation and transformations to identify specific language difficulties.
+依据真实错误选择一个结构或词块，示范后在新语境独立使用。|Choose a structure or chunk based on real errors, model it and use it independently in a new context.
+用不同句子完成|Use different sentences to complete
+项迁移练习。|transfer tasks.
+未登记姓名|Name not registered
+基线|Baseline
+入学测|Entry assessment
+期中|Mid-semester
+期末|End-of-semester
+模考|Mock exam
+模拟考试|Mock exam
+正式单项成绩；低于教师提醒参考线|Official skill score below teacher alert threshold
+人；低于教师提醒参考线|students below teacher alert threshold
+单次测评|Single assessment
+学习建议|Learning recommendations
+优先练习建议|Priority practice recommendations
+优先教学建议|Priority teaching recommendations
+本场缺考，不生成薄弱项判断。|Absent; no weakness judgment is generated.
+当前未达到提醒条件，或证据不足；不能据此判断已掌握全部技能。|Alert conditions are not met or evidence is insufficient. This does not establish mastery of all skills.
+根据本场已录成绩|Based on recorded scores for this assessment
+按当前技能、有效样本与得分率排序|Ranked by current skill, valid sample and score percentage
+低分是线索，不是确诊|Low scores are clues, not diagnoses.
+先诊断|Diagnose first
+针对练习|Targeted practice
+独立复测|Independent reassessment
+记录教学跟进|Record teaching follow-up
+正式成绩只支持技能级提醒，不能反推具体|Official results support skill-level alerts only, not inference of individual
+提醒线为|Alert threshold:
+得分率；班级至少|score percentage; class minimum
+人且非缺考覆盖率达|students and non-absent coverage of
+题型依据|Task-type basis
+官方考试结构|Official exam structure
+教学活动为|Teaching activities are
+建议，需核查真实作答。|recommendations; verify actual student responses.
+记录实际观察或原题作答证据（请勿仅以低分当作错因）|Record observations or original response evidence, not low scores alone as the cause.
+下一步练习建议，可修改|Next practice recommendation (editable)
+独立复测方式|Independent reassessment method
+教学跟进已保存|Teaching follow-up saved
+已记录的个别跟进|Recorded individual follow-up
+复测|Reassessment
+常用显示名（可留空恢复原姓名；不会改变学生|Preferred display name (leave blank to restore original name; does not change student
+显示名已更新|Display name updated
+未找到学生|Student not found
+正式盾牌成绩|Official shield results
+原始分|Raw score
+剑桥模拟换算|Cambridge mock conversion
+项已录，技能未录齐|items recorded; skill incomplete
+未录成绩|Scores not entered
+学生档案|Student profiles
+按姓名或|Search by name or
+查找，直接查看最新练习、正式成绩和历史。|to view recent practice, official results and history.
+批量更新名单|Bulk update roster
+导出名单|Export roster
+已离校学生|Archived students
+添加学生|Add student
+名学生的推荐|students' recommended
+待确认。历史成绩可正常查看。|await confirmation. Historical results remain available.
+批量确认|Bulk confirm
+学生名单|Student roster
+全部当前|All current
+筛选名单|Filter roster
+姓名|Name
+清除筛选|Clear filters
+推荐考试级别|Recommended exam level
+最近练习|Latest practice
+最近正式成绩|Latest official result
+查看档案|View profile
+暂无匹配学生。请清除筛选或先导入名单。|No matching students. Clear filters or import a roster.
+返回名单|Back to roster
+编辑中英文名|Edit Chinese and English names
+生成报告|Generate reports
+学号|Student ID
+学校学号待绑定|School ID not linked
+推荐考试|Recommended exam
+原姓名|Original name
+已离校归档|Archived
+历史成绩保留|Historical results retained
+返回离校名单|Back to archived students
+学生个人档案|Student profile
+个人成长分析|Individual growth analysis
+趋势、持续薄弱项、准备度证据|Trends, persistent weaknesses and readiness evidence
+查看成长|View growth
+教学决策|Teaching decisions
+历史考试场次|Historical assessment sessions
+本场成绩|Assessment results
+本场尚未录入成绩。|No scores recorded for this assessment.
+本场为单项|This assessment covers one or
+部分技能测评，不计算全卷总分。|selected skills; a full-paper total is not calculated.
+全卷成绩尚未录齐。|The full-paper result is incomplete.
+正式总成绩|Official overall score
+全技能平均得分率|All-skill average percentage
+模拟总|Mock overall
+本场缺考，不计零分。|Absent; not counted as zero.
+本场尚未录齐|Assessment incomplete
+单技能成长轨迹|Single-skill growth trajectory
+历史趋势|Historical trend
+同场学生对照|Compare students in the same assessment
+选择学生|Select student
+没有共同完整技能。|No shared complete skills.
+没有确认同场或同来源的可比考试。|No confirmed comparable assessment from the same session or source.
+选择另一名学生查看同卷表现。|Select another student to compare performance on the same paper.
+全部考试历史|All assessment history
+条记录|records
+点击任意场次查看|Select any session to view
+成绩|Scores
+更正|Correct
+暂无考试记录，先在测评中心录入。|No assessment records yet. Enter scores in Assessments first.
+测评对比|Assessment comparison
+相同级别、成绩类型及技能评分结构|Same level, result type and skill scoring structure
+选择对比场次|Select comparison session
+对比场次|Comparison session
+选择任意可比|Select any comparable
+或历史场次，查看逐|or historical session to review each
+差异。|difference.
+两组表现|Two-group performance
+相同学生变化|Matched-student change
+配对有效学生|Valid matched students
+人 对|matched students
+只使用两场均有该|Include only students with valid scores for this
+有效成绩的同一学生；各|in both sessions; each
+配对人数可能不同。|may have a different matched sample.
+分别计算两场的有效成绩均值；组间差值不是个人成长。|Compute valid-score averages separately; differences between groups are not individual growth.
+试卷来源相同或为同级正式|Same paper source or same-level official
+盾牌记录。|shield results.
+试卷来源不同或未确认，差异只作描述，不能直接解释为能力差异。|Paper sources differ or are unconfirmed. Differences are descriptive, not direct evidence of ability differences.
+差值|Difference
+当前场次|Current session
+对比场次。|comparison session.
+条形范围为本考试级别|Bar ranges follow this exam level's
+报告区间。|reporting range.
+暂无有效分项成绩。|No valid individual scores yet.
+分技能表现|Skill profile
+未录齐|Incomplete
+分技能得分率|Skill score percentages
+表现|Performance
+本场状态|Assessment status
+盾牌总数|Total shields
+总分|Overall score
+参考区间|Reference range
+原始得分|Raw score
+模拟参考|Mock reference
+试卷未核实|Paper unverified
+条件参考|Conditional reference
+已测完整技能|Complete assessed skills
+部分已录|Partially recorded
+分项成绩|Individual scores
+成绩说明|Score notes
+待补录|To complete
+单技能参考区间|Single-skill reference range
+本次未参加测评。|was absent from this assessment.
+本次成绩待登记。|has scores pending for this assessment.
+期待在下一次测评中了解孩子的学习表现。|We look forward to seeing the child's progress in the next assessment.
+家长反馈有未保存修改，确定离开？|Parent feedback has unsaved changes. Leave anyway?
+请先保存该学生的成绩，再保存家长反馈。|Save this student's scores before saving parent feedback.
+家长反馈已保存到本地备份数据|Parent feedback saved in local backup data
+已恢复自动反馈|Automatic feedback restored
+暂无已保存成绩。先录分后可保存教师反馈。|No saved results yet. Enter scores before saving teacher feedback.
+教师反馈已保存，可随完整备份导出。|Teacher feedback saved and included in the full backup.
+成绩已变更，请复核已保存的教师反馈后重新应用。|Scores have changed. Review and reapply saved teacher feedback.
+编辑后点击「应用修改」，反馈将保存在本机及完整备份中。|After editing, select Apply changes to save feedback locally and in the full backup.
+请先应用家长反馈的修改，再打印。|Apply parent feedback changes before printing.
+表现优势|Strengths
+下一步学习建议|Next steps
+本场表现较好。|Strong performance in this assessment.
+继续巩固基础知识，并在新任务中积累成功经验。|Consolidate the fundamentals and build success with new tasks.
+保持规律练习，尝试新的同类任务，巩固学习成果。|Practise regularly and try new tasks of the same type to consolidate learning.
+中英文姓名|Chinese and English names
+上一位|Previous student
+下一位|Next student
+打印|Print
+保存 PDF|Save PDF
+报告中心|Report center
+报告场次|Report session
+报告 SET|Report SET
+搜索学生或按|Search students or filter by
+筛选，直接预览并连续生成报告。|to preview and generate reports in sequence.
+名匹配学生|matching students
+当前报告未切换|Current report unchanged
+正在预览|Previewing
+暂无测评|No assessments
+请选择匹配学生|Select a matching student
+请先添加学生。|Add students first.
+该学生暂无测试记录。|This student has no assessment records.
+校内学习报告|School learning report
+报告日期|Report date
+模拟成绩为学习参考|Mock results are for learning reference
+英语学习阶段报告|English learning assessment report
+学生姓名|Student name
+测试日期|Assessment date
+给家长的反馈|Message to parents
+家长反馈（教师审核与编辑）|Parent feedback (teacher review and editing)
+应用修改|Apply changes
+恢复自动反馈|Restore automatic feedback
+测试场次|Assessment sessions
+未命名测评|Unnamed assessment
+请选择考试类型|Select assessment type
+请选择与原成绩计分类型一致的考试类型|Select an assessment type compatible with the original scoring method.
+场次名称已更新|Session name updated
+请至少选择两个场次|Select at least two sessions.
+正式考试、模拟练习和课堂测评不可合并为同一场次|Official, mock and classroom assessments cannot be merged into one session.
+为同一次考试选择类型|Choose a type for this assessment
+确认所选|Confirm the selected
+条为同一次测试？将收拢|sessions belong to the same assessment? Group
+个子项，原始成绩、日期、级别与考试 ID 全部保留。|sub-items, retaining all original scores, dates, levels and IDs.
+已合并显示场次，未改变原始成绩|Sessions grouped; original scores unchanged
+将此|Move this
+级别的记录单独显示为一个测试场次？所有成绩保持不变。|level record into a separate session? All results are unchanged.
+已拆分显示场次|Session separated
+请先为旧场次选择考试类型|Choose an assessment type for the old session first.
+展开查看|Expand to view
+个 SET|SET
+级别组合|level combinations
+添加 SET|Add SET
+下载全部模板|Download all templates
+测评内容|Assessment content
+试卷来源|Paper source
+录入情况|Entry status
+进入统一分析查看分表及同卷确认状态|Open analysis to view individual sheets and same-paper confirmation status.
+分表录入状态见下方|See entry status for each sheet below
+统一分析|Combined analysis
+原始计分表 / 录分|Original sheets / Score entry
+拆分|Separate
+编辑试卷来源|Edit paper source
+添加试卷来源|Add paper source
+待补|To complete
+测评中心|Assessment center
+一次测试只显示一条。展开即可录入或分析各 SET 与级别。|One row per confirmed session. Expand to enter scores or analyze each SET and level.
+试卷使用记录|Paper usage history
+恢复草稿|Resume draft
+按 SET 创建测评|Create assessment by SET
+已选择|Selected
+个场次|sessions
+仅在确认是同一次测试时合并|Merge only when confirmed as the same assessment
+合并为同一场测试|Group into one assessment
+取消|Cancel
+个独立计分记录，成绩不会混算|separate score sheets; results are not mixed
+结束整理|Finish organizing
+整理场次|Organize sessions
+搜索测评|Search assessments
+搜索测试名称 / 日期|Search assessment name or date
+全部类型|All types
+全部测评|All assessments
+清除筛选|Clear filters
+暂无匹配的测试场次。|No matching assessment sessions.
+旧记录按日期、类型和测试名称自动归组。若实际是同一场测试但原名称不同，可使用「整理场次」合并；误归组可展开后拆分。这里只改变展示归属，不改变学生、分数或报告。|Legacy records are grouped by date, type and name. Use Organize sessions to group records from the same assessment or separate incorrect groups. This changes grouping only, not students, scores or reports.
+数据待核查|Data to verify
+集中处理名单与测评资料，不影响正常教学工作。|Review roster and assessment details without interrupting daily teaching.
+查看|View
+按同口径成绩追踪变化与持续薄弱项。|Track change and persistent weaknesses using comparable scores.
+个人教学画像|Individual teaching profile
+证据与行动|Evidence and action
+考试管理|Assessment management
+场次、名单、录入进度|Sessions, rosters and entry progress
+成绩分析|Results analysis
+班级、学生与成长|Class, student and growth analysis
+新建、补录、导入 Excel|Create, complete or import Excel
+搜索学生、预览、打印|Search, preview and print reports
+当前工作|Current work
+继续查看|Continue viewing
+有未保存的成绩草稿|Unsaved score draft
+继续上次录入，不需重新选择考试。|Resume entry without selecting the assessment again.
+继续录分|Resume entry
+教学驾驶舱|Teaching dashboard
+今天要完成什么？|What are you working on today?
+下载完整备份|Download full backup
+学生总数|Total students
+个当前 SET|current SETs
+测试场次|Assessment sessions
+按已确认考试场次统计|Count confirmed assessment sessions
+最近测试录入|Latest assessment entry
+不含缺考（人次）|excluding absences
+个独立计分记录（人次）|separate score sheets (student entries)
+最近测试|Recent assessments
+录入待办|Scores to enter
+暂无待补成绩。|No scores to complete.
+教学关注|Teaching focus
+暂无达到教学提醒条件的题段。|No parts meet the teaching alert criteria.
+仅显示当前 SET 最新同类测评中的重点；低分需结合真实作答核查。|Priorities from the latest comparable assessments for current SETs only; verify low scores against actual responses.
+更多教学工具与数据核查|More teaching tools and data checks
+还没有测评。点击新建测评开始。|No assessments yet. Create one to get started.
+已录齐（人次）|complete entries
+待补录学生|Students with incomplete scores
+直接录分搜索|Search for score entry
+直接录分学生|Student for score entry
+录分状态|Entry status
+待录入|Not entered
+部分录入|Partially entered
+未列入历史名单|Not on the historical roster
+级别待确认|Level to confirm
+学生|Student
