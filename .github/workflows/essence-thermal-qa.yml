@@ -1,0 +1,203 @@
+name: Essence R10.1 thermal heatmap QA
+on:
+  push:
+    branches: [essence-r10-thermal-qa]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Isolated browser test
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/atlas-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch();
+          try {
+          const p=await browser.newPage();
+          const errors=[];p.on('pageerror',e=>errors.push(e.message));
+          p.on('dialog',d=>d.accept());
+          await p.goto('http://127.0.0.1:8765/essence/');
+          assert.match(await p.title(),/Round 10\.1/);
+          const d={version:1,demo:false,students:[
+            {id:'S1',name:'王小明 Fixture Alpha',chineseName:'王小明',englishName:'Fixture Alpha',set:'A2',className:'401',level:'KET'},
+            {id:'S2',name:'Fixture Beta',set:'A2',className:'402',level:'PET'},
+            {id:'S3',name:'Fixture Gamma',set:'A2',className:'403',level:'KET'},
+            {id:'S4',name:'Fixture B1',set:'B1',className:'404',level:'KET'}
+          ],exams:[
+            {id:'E1',eventId:'event:qa',name:'Mid-Semester Test',eventName:'Mid-Semester Test',assessmentType:'Mid-Semester Test',date:'2026-11-04',kind:'practice',set:'A2',level:'KET',scope:['R'],source:'fixture',standard:false,roster:[{id:'S1',set:'A2',className:'401'}]},
+            {id:'B1',name:'Mock Test',date:'2026-11-02',kind:'practice',set:'B1',level:'KET',scope:['R'],source:'fixture',standard:false,roster:[{id:'S4',set:'B1',className:'404'}]}
+          ],records:[{examId:'E1',studentId:'S1',absent:false,scores:{R1:4,R2:5}},{examId:'B1',studentId:'S4',absent:false,scores:{R1:2},parentFeedback:{text:'老师的原始中文反馈',scoreFingerprint:'[false,[["R1",2]]]',editedAt:'2026-12-01'}}],notes:[{id:'sentinel'}],parentFeedback:{sentinel:'preserve'}};
+          await p.evaluate(d=>{localStorage.setItem(KEY,JSON.stringify(d));localStorage.setItem('cambridge-atlas-v1','classic-sentinel');localStorage.setItem(DRAFT,JSON.stringify({id:'B1',level:'KET',rows:{}}));},d);
+          await p.reload();
+          await p.getByRole('button',{name:'录入学生成绩 →'}).click();
+          await p.getByRole('heading',{name:'直接录分',exact:true}).waitFor();
+          await p.getByLabel('考试场次',{exact:true}).selectOption('event:qa');
+          await p.getByLabel('SET',{exact:true}).selectOption('A2');
+          await p.getByLabel('考试级别',{exact:true}).selectOption('KET');
+          await p.getByLabel('直接录分学生').selectOption('S1');
+          assert.equal(await p.locator('[data-testid=qe-editor] input[type=number]').first().inputValue(),'4');
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('5');
+          await p.getByRole('button',{name:'保存成绩',exact:true}).click();
+          await p.getByLabel('直接录分学生').selectOption('S3');
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('3');
+          await p.reload();
+          await p.getByRole('button',{name:'录入学生成绩 →'}).click();
+          await p.getByLabel('考试场次',{exact:true}).selectOption('event:qa');
+          await p.getByLabel('SET',{exact:true}).selectOption('A2');
+          await p.getByLabel('考试级别',{exact:true}).selectOption('KET');
+          await p.getByLabel('直接录分学生').selectOption('S3');
+          assert.equal(await p.locator('[data-testid=qe-editor] input[type=number]').first().inputValue(),'3');
+          await p.getByRole('button',{name:'保存成绩',exact:true}).click();
+          await p.getByLabel('考试级别',{exact:true}).selectOption('PET');
+          await p.getByLabel('直接录分学生').selectOption('S2');
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('4');
+          await p.getByRole('button',{name:'保存成绩',exact:true}).click();
+          const state=await p.evaluate(()=>({db:JSON.parse(localStorage.getItem(KEY)),draft:localStorage.getItem(DRAFT),classic:localStorage.getItem('cambridge-atlas-v1')}));
+          assert.equal(state.db.records.find(x=>x.studentId==='S1').scores.R1,5);
+          assert.equal(state.db.records.find(x=>x.studentId==='S1').scores.R2,5);
+          assert.equal(state.db.records.find(x=>x.studentId==='S3').scores.R1,3);
+          assert.equal(state.db.exams.find(x=>x.level==='PET').eventId,'event:qa');
+          assert.equal(state.db.records.find(x=>x.studentId==='S2').scores.R1,4);
+          assert.deepEqual(state.db.records.find(x=>x.studentId==='S4'),d.records[1]);
+          assert.deepEqual(state.db.notes,d.notes);
+          assert.deepEqual(state.db.parentFeedback,d.parentFeedback);
+          assert.equal(state.draft,JSON.stringify({id:'B1',level:'KET',rows:{}}));
+          assert.equal(state.classic,'classic-sentinel');
+          await p.evaluate(()=>{localStorage.removeItem(DRAFT);go('assess');});
+          await p.locator('[data-testid=assessment-event]').filter({hasText:'A2'}).first().locator('.event-toggle').click();
+          assert(await p.locator('[data-testid=r9-coverage]').isVisible());
+          await p.evaluate(()=>r9OpenEntry('E1'));
+          await p.locator('.r9-roster-item').filter({hasText:'Fixture Alpha'}).click();
+          await p.locator('[data-testid=qe-editor] input[type=number]').first().fill('6');
+          const before=await p.evaluate(()=>localStorage.getItem(KEY));
+          await p.evaluate(()=>r9OpenDrafts());
+          assert(await p.getByRole('heading',{name:'录分草稿',exact:true}).isVisible());
+          assert.equal(await p.evaluate(()=>r9DraftPack().direct.length),1);
+          await p.getByRole('button',{name:'恢复',exact:true}).click();
+          assert.equal(await p.locator('[data-testid=qe-editor] input[type=number]').first().inputValue(),'6');
+          assert.equal(await p.evaluate(()=>localStorage.getItem(KEY)),before);
+          await p.evaluate(()=>{go('reports');r9ReportEventChange('event:qa');reportChoose('S1');});
+          assert(await p.locator('[data-testid=atlas-statement]').isVisible());
+          await p.evaluate(()=>reportChoose('S4'));
+          assert(await p.locator('[data-testid=r9-no-report]').isVisible());
+          assert.equal(await p.locator('[data-testid=atlas-statement]').count(),0);
+          assert.equal(await p.getByLabel('报告场次',{exact:true}).inputValue(),'event:qa');
+          await p.evaluate(()=>{go('assess');const e=exam('E1');const a={...e,id:'QA-SECOND',eventId:'event:separate',roster:[]};if(cohortGroups([e,a]).length!==2)throw Error('Distinct events must not aggregate');});
+          // R10 language-switch regression; no real student data.
+          const snapshot=()=>p.evaluate(()=>Object.fromEntries(Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>k!==L10N_KEY).sort().map(k=>[k,localStorage.getItem(k)])));
+          const baseline=await snapshot();
+          await p.evaluate(()=>{r9OpenEntry('E1');qeChoose('S1');});
+          const field=p.locator('[data-testid=qe-editor] input[type=number]').first();
+          assert.equal(await field.inputValue(),'6');
+          await p.locator('#atlas-language-switch').click();
+          assert.equal(await p.locator('html').getAttribute('lang'),'en');
+          await p.getByRole('heading',{name:'Direct score entry',exact:true}).waitFor();
+          assert.equal(await field.inputValue(),'6');
+          assert.equal(await p.getByLabel('Student for score entry').inputValue(),'S1');
+          assert((await p.locator('#r9-roster-list').innerText()).includes('王小明'));
+          assert.deepEqual(await snapshot(),baseline);
+          await p.locator('#atlas-language-switch').click();
+          await p.getByRole('heading',{name:'直接录分',exact:true}).waitFor();
+          assert.equal(await field.inputValue(),'6');
+          await p.locator('#atlas-language-switch').click();
+          await p.reload();
+          assert.equal(await p.locator('html').getAttribute('lang'),'en');
+          const residual=[];
+          async function audit(name){
+            await p.waitForTimeout(25);
+            const found=await p.evaluate(()=>{
+              const allowed=['王小明','老师的原始中文反馈'];
+              const clean=t=>allowed.reduce((a,b)=>a.split(b).join(''),t);
+              const r=[];const root=document.querySelector('#app');
+              const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+              while((n=walker.nextNode())){const el=n.parentElement;if(!el||el.closest('[data-l10n-skip],script,style,textarea,pre,code')||!el.getClientRects().length)continue;const t=clean(n.nodeValue||'');if(/\p{Script=Han}/u.test(t))r.push(t.trim().slice(0,180));}
+              for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]')){if(el.closest('[data-l10n-skip]')||!el.getClientRects().length)continue;for(const a of ['placeholder','aria-label','title']){const t=clean(el.getAttribute(a)||'');if(/\p{Script=Han}/u.test(t))r.push(a+': '+t.slice(0,180));}}
+              return [...new Set(r)].filter(Boolean);
+            });
+            if(found.length)residual.push({route:name,strings:found});console.log('LOCALE AUDIT '+name+': '+JSON.stringify(found));
+          }
+          await audit('overview');
+          await p.getByRole('button',{name:'Assessments',exact:true}).click();
+          await p.getByRole('heading',{name:'Assessment center',exact:true}).waitFor();
+          await p.evaluate(()=>openAssessmentEvent('event:qa'));
+          await audit('assessment');
+          await p.evaluate(()=>{r9OpenEntry('E1');qeChoose('S1');});await audit('direct-entry');
+          await p.evaluate(()=>r9OpenDrafts());await audit('draft-center');
+          await p.evaluate(()=>{openCohort('E1');});await audit('class-analysis');
+          await p.evaluate(()=>openStudent('S1','E1'));await audit('student-profile');
+          await p.evaluate(()=>{go('reports');r9ReportEventChange('event:qa');reportChoose('S1');});
+          const report=p.locator('[data-testid=atlas-statement]');
+          assert(await report.isVisible());
+          assert((await p.locator('[data-testid=parent-feedback]').innerText()).includes('completed this A2 Key'));
+          await audit('report');
+          const feedback=p.locator('#st-parent-edit');
+          await feedback.fill('Unsaved teacher feedback');
+          await p.locator('#atlas-language-switch').click();
+          assert.equal(await p.locator('html').getAttribute('lang'),'en');
+          assert.equal(await feedback.inputValue(),'Unsaved teacher feedback');
+          await p.evaluate(()=>{document.querySelector('#st-parent-edit').value=stFeedback(exam(studentReportExam),student(reportId));});
+          await p.evaluate(()=>{r9ReportEventChange(examEventKey(exam('B1')));reportChoose('S4');});
+          assert.equal(await p.locator('[data-testid=parent-feedback]').innerText(),'老师的原始中文反馈');
+          await p.locator('#atlas-language-switch').click();
+          assert.equal(await p.locator('[data-testid=parent-feedback]').innerText(),'老师的原始中文反馈');
+          await p.locator('#atlas-language-switch').click();
+          for(const [name,route] of [
+            ['student-directory',()=>go('students')],['roster-import',()=>openRosterImport()],['level-edit',()=>openLevelEditor('A2',false)],['SET-update',()=>openSetOnly()],
+            ['archived-students',()=>openArchivedStudents()],['paper-history',()=>openPaperHistory()],['assessment-edit',()=>eventTitleEditPage('event:qa')],['smart-create',()=>openSmartCreate()],
+            ['settings',()=>go('settings')],['quality',()=>openQuality()],['quality-set',()=>openQualitySet('A2')],['growth',()=>openGrowth('group','','A2','KET')],['individual-growth',()=>openGrowth('student','S1','A2','KET')],
+            ['interventions',()=>ivOpen()],['learning-profile',()=>liOpen('S1')],['class-priorities',()=>cpOpen('A2','E1')],['progression',()=>srOpen('A2')]
+          ]){await p.evaluate(route);await audit(name);}
+          await p.evaluate(()=>toast('成绩已保存'));
+          await p.getByText('Scores saved',{exact:true}).waitFor();
+          assert.deepEqual(await snapshot(),baseline);
+          await p.setViewportSize({width:390,height:844});await p.evaluate(()=>go('overview'));
+          assert(await p.locator('#atlas-language-switch').isVisible());
+          await p.locator('#atlas-language-switch').click();
+          assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN');
+          await p.reload();
+          assert.equal(await p.locator('html').getAttribute('lang'),'zh-CN');
+          assert.deepEqual(await snapshot(),baseline);
+          // Isolated synthetic score rows test the rendered heatmap, not the user's data.
+          const q=await browser.newPage();const heatErrors=[];q.on('pageerror',e=>heatErrors.push(e.message));
+          await q.goto('http://127.0.0.1:8765/essence/');
+          const students=Array.from({length:8},(_,i)=>({id:'T'+i,name:'Thermal '+i,set:'QA',className:'401',level:'KET'}));
+          const roster=students.map(s=>({id:s.id,set:s.set,className:s.className}));
+          const practice={id:'THERMAL',eventId:'event:thermal',name:'Mock Test',assessmentType:'Mock Test',date:'2026-12-01',kind:'practice',set:'QA',level:'KET',scope:['R'],source:'fixture',standard:false,roster};
+          const official={...practice,id:'OFFICIAL',eventId:'event:official',kind:'official',name:'Official Exam',assessmentType:'Official Exam'};
+          const records=[0,2,3,4,5,6].map((v,i)=>({examId:practice.id,studentId:'T'+i,absent:false,scores:{R1:v}}));
+          records.push({examId:practice.id,studentId:'T6',absent:true,scores:{}},{examId:official.id,studentId:'T0',absent:false,scores:{R:130}});
+          await q.evaluate(d=>{localStorage.setItem(KEY,JSON.stringify(d));localStorage.setItem('cambridge-atlas-v1','formal-sentinel');localStorage.setItem(DRAFT,JSON.stringify({id:'THERMAL',level:'KET',rows:{}}));},{version:1,demo:false,students,exams:[practice,official],records,notes:[]});
+          await q.reload();
+          const old=await q.evaluate(()=>Object.fromEntries(Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>k!==L10N_KEY).sort().map(k=>[k,localStorage.getItem(k)])));
+          await q.evaluate(()=>{openCohort('THERMAL');setCohortView('detail');});
+          await q.locator('[data-testid=cohort-heatmap]').waitFor();
+          const expected=['rgb(49, 93, 137)','rgb(49, 93, 137)','rgb(188, 213, 232)','rgb(242, 239, 229)','rgb(244, 190, 145)','rgb(184, 76, 56)','rgb(238, 241, 245)','rgb(238, 241, 245)'];
+          const cells=await q.locator('.atlas-heatmap tbody tr').evaluateAll(rows=>rows.map(r=>{const x=r.querySelector('[data-testid=heat-cell]');return {bg:getComputedStyle(x).backgroundColor,text:x.innerText};}));
+          assert.deepEqual(cells.map(c=>c.bg),expected);
+          assert.match(cells[0].text,/0%/);assert.match(cells[5].text,/100%/);assert.equal(cells[6].text.trim(),'—');assert.equal(cells[7].text.trim(),'—');
+          assert.deepEqual(await q.evaluate(()=>[null,0,39.9,40,59.9,60,79.9,80,89.9,90,100].map(heatClass)),['hm-na','hm-0','hm-0','hm-1','hm-1','hm-2','hm-2','hm-3','hm-3','hm-4','hm-4']);
+          assert.equal(await q.locator('.hm-legend .hm-legend-label').first().innerText(),'低得分率');
+          await q.locator('#atlas-language-switch').click();
+          assert.equal(await q.locator('.hm-legend .hm-legend-label').first().innerText(),'Lower score percentage');
+          assert.equal(await q.locator('.hm-legend .hm-legend-label').last().innerText(),'Higher score percentage');
+          await q.evaluate(()=>{openCohort('OFFICIAL');setCohortView('detail');});
+          assert.equal(await q.locator('.hm-legend').count(),0);
+          assert(await q.locator('[data-testid=heat-cell]').first().evaluate(e=>e.classList.contains('hm-na')));
+          assert.deepEqual(await q.evaluate(()=>Object.fromEntries(Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>k!==L10N_KEY).sort().map(k=>[k,localStorage.getItem(k)]))),old);
+          assert.deepEqual(heatErrors,[]);
+          await q.close();
+          assert.deepEqual(errors,[]);
+          assert.deepEqual(residual,[],'Untranslated visible interface strings: '+JSON.stringify(residual));
+          console.log('PASS: direct entry, prefill, missing student, same-event PET, draft reload, unrelated scores and storage isolation');
+          } finally {await browser.close();}
+          JS
