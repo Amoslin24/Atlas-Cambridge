@@ -242,6 +242,11 @@ jobs:
           // Direct draft cannot be invalidated by bulk or metadata operations.
           await a.evaluate(()=>{r9OpenEntry('E11');qeChoose('R1');});await a.locator('[data-testid=qe-editor] input[type=number]').first().fill('6');
           const direct=await a.evaluate(()=>r9DraftItems()[0]);
+          const pack=await a.evaluate(()=>r9DraftPack());
+          await a.evaluate(k=>r9RemoveOne(k),direct.key);
+          await a.evaluate(()=>r9OpenDrafts());
+          await a.locator('#r9-draft-file').setInputFiles({name:'draft-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+          assert.equal(await a.evaluate(k=>localStorage.getItem(k),direct.key),direct.raw);
           await b.evaluate(()=>editExam('E11'));assert.notEqual(await b.evaluate(()=>viewMode),'editor');
           assert.equal(await b.evaluate(()=>commit({...db,exams:db.exams.map(e=>({...e,set:'A3'}))})),false);
           assert.equal(await b.evaluate(()=>commit({...db,students:db.students.map(s=>s.id==='R1'?{...s,archivedAt:'2026-12-09'}:s)})),false);
@@ -284,6 +289,30 @@ jobs:
           assert.equal(await a.evaluate(()=>loadError),'');
           assert.deepEqual(reliabilityErrors,[]);
           await ctx.close();
+          // Capacity regression: 300 synthetic students, 16 sessions, 4,800 score records.
+          const stress=await browser.newPage();const stressErrors=[];stress.on('pageerror',e=>stressErrors.push(e.message));await stress.goto(url);
+          const timings=await stress.evaluate(()=>{
+            const students=Array.from({length:300},(_,i)=>({id:'stress-s'+i,name:'Fixture '+String(i).padStart(3,'0'),set:'Q'+Math.floor(i/50),className:'4'+String(Math.floor(i/50)+1).padStart(2,'0'),level:'KET'}));
+            const exams=[],records=[];
+            for(let n=0;n<16;n++)for(let g=0;g<6;g++){
+              const roster=students.filter(s=>s.set==='Q'+g).map(s=>({id:s.id,set:s.set,className:s.className}));
+              const e={id:'stress-e'+n+'-'+g,eventId:'stress-session-'+n,name:'Mock Test',assessmentType:'Mock Test',date:'2026-11-'+String(n+1).padStart(2,'0'),kind:'practice',set:'Q'+g,level:'KET',scope:['R'],source:'Synthetic '+n,standard:false,roster};exams.push(e);
+              for(let i=0;i<roster.length;i++)records.push({examId:e.id,studentId:roster[i].id,absent:false,scores:Object.fromEntries(fields(e).filter(f=>f.skill==='R').map(f=>[f.id,Math.min(f.max,Math.max(f.min,i%(Math.floor(f.max)+1)))]))});
+            }
+            const sample={version:1,demo:false,students,exams,records,notes:[]},size=JSON.stringify(sample).length;
+            const t=performance.now();validateDB(sample);const validation=Math.round(performance.now()-t);
+            localStorage.setItem(KEY,JSON.stringify(sample));return {students:students.length,exams:exams.length,records:records.length,characters:size,validationMs:validation};
+          });
+          const rt=Date.now();await stress.reload();timings.reloadMs=Date.now()-rt;
+          const initial=await stress.evaluate(()=>localStorage.getItem(KEY));
+          const ct=Date.now();await stress.evaluate(()=>{openCohort('stress-e15-0');setCohortView('detail');});await stress.locator('[data-testid=cohort-heatmap]').waitFor();timings.heatmapMs=Date.now()-ct;
+          assert.equal(await stress.locator('.atlas-heatmap tbody tr').count(),50);
+          const it=Date.now();await stress.evaluate(()=>{openStudent('stress-s0','stress-e15-0');});timings.studentProfileMs=Date.now()-it;
+          assert.equal(await stress.evaluate(()=>db.records.length),4800);
+          assert.equal(await stress.evaluate(()=>localStorage.getItem(KEY)),initial);
+          assert.deepEqual(stressErrors,[]);
+          console.log('R11_CAPACITY '+JSON.stringify(timings));
+          await stress.close();
           assert.deepEqual(errors,[]);
           assert.deepEqual(residual,[],'Untranslated visible interface strings: '+JSON.stringify(residual));
           console.log('PASS: direct entry, prefill, missing student, same-event PET, draft reload, unrelated scores and storage isolation');
