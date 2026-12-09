@@ -1,0 +1,194 @@
+实验版|Experimental preview
+独立浏览器存储|Isolated browser storage
+测试请使用匿名成绩副本|Use anonymized score copies for testing.
+返回正式版|Back to production site
+静态预览|Static preview
+当前环境未运行网页脚本。|JavaScript is not running in this environment.
+下方为演示数据，按钮不可操作。请在支持|The sample data below is non-interactive. Open in a browser supporting
+的网页浏览器中运行或部署至|or deploy to a
+网站。|website.
+教学总览|Teaching overview
+从测评记录到下一步教学决策。|From assessment records to the next teaching decision.
+当前学生|Current student
+最新场次覆盖|Latest session coverage
+其余缺项不补零|Other missing items are not treated as zero.
+配对进步|Matched-student progress
+最近可比场次|Recent comparable sessions
+待核查题段|Parts to review
+教师提醒线|Teacher alert threshold
+学习轨迹|Learning trajectory
+相同学生、级别、评分结构|Same students, level and scoring structure
+模拟卷难度可能不同，变化不直接等同于能力增长。|Mock papers may differ in difficulty; score change does not directly establish ability growth.
+按当前场次证据优先排序|Prioritized using evidence from the current session
+先检查实际作答|Review actual responses first
+查看班级证据|View class evidence
+近期测评|Recent assessments
+完整|Complete
+期待在后续测评中了解|We look forward to understanding
+的学习表现。|'s learning performance in future assessments.
+完成了本次|completed this
+考试|exam
+学习测评|learning assessment
+在|in
+方面表现较好，可以继续保持。|showed strengths and should maintain them.
+这次测评帮助我们明确了下一阶段的学习方向。|This assessment helps clarify the direction for the next stage of learning.
+接下来建议重点练习|Next, focus on
+与|and
+通过新任务逐步提高独立运用英语的能力。|Build independent English use through new tasks.
+接下来可以尝试更多不同语境的任务，巩固并拓展所学。|Try tasks in varied contexts to consolidate and extend learning.
+在家可以安排短时、规律的英语练习，鼓励孩子先独立完成，再说出自己的思考过程。|At home, arrange short, regular English practice and encourage independent completion followed by an explanation of thinking.
+编辑后点击|After editing, select
+反馈将保存在本机及完整备份中。|Feedback will be stored locally and included in the full backup.
+报告学生搜索|Search report students
+个子项，原始成绩、日期、级别与考试|sub-items, original scores, dates, levels and assessment
+全部保留。|are all retained.
+本场有未保存草稿，请先处理|This session has unsaved drafts; resolve them first.
+个|items
+选择场次|Select session
+一次测试只显示一条。展开即可录入或分析各|One row per confirmed assessment. Expand to enter scores or analyze each
+与级别。|and level.
+搜索测试名称|Search assessment name
+课堂|Classroom
+测评类型|Assessment type
+旧记录按日期、类型和测试名称自动归组。若实际是同一场测试但原名称不同，可使用|Legacy records are grouped by date, type and name. For records from the same session with different names, use
+合并；误归组可展开后拆分。这里只改变展示归属，不改变学生、分数或报告。|to merge, or expand incorrect groups to separate. Only grouping changes, not students, scores or reports.
+新建、补录、导入|Create, complete and import
+人待补|students to complete
+补录|Complete scores
+个当前|current
+暂无测试|No assessments yet
+查看全部测试|View all assessments
+仅显示当前|Shows only current
+最新同类测评中的重点；低分需结合真实作答核查。|priorities from latest comparable assessments; verify low scores using actual responses.
+的|of
+模板；旧|template; legacy
+一二三四五六七八九十|one two three four five six seven eight nine ten
+工作簿|Workbook
+没有可识别的成绩工作表|No recognizable score worksheets
+上传成绩工作簿|Upload score workbook
+所有工作表一次读取。未填写技能保持原样；有效零分保留；缺考在第一张表登记。已有成绩变化会逐项核对。|Read all worksheets at once. Unfilled skills remain unchanged; valid zero scores are retained. Record absences in the first sheet. Changes to existing scores are reviewed individually.
+选择填写后的|Choose the completed
+人有变化|students have changes
+未测技能不自动添加；如果其他工作表填写了有效成绩，将自动加入本场测评范围。|Untested skills are not added automatically; valid scores in other worksheets extend this assessment's scope.
+数据已变化，请重新打开上传|Data changed. Reopen upload.
+数据已变化，请重新下载或核对|Data changed. Download again or review.
+存在未读取的成绩草稿|Unread score draft exists
+已保存|Saved
+名学生的成绩|students' scores
+测评资料|Assessment details
+疑似重复|Possible duplicates
+计分与关联|Scoring and links
+未知|Unknown
+重复内部学生身份|Duplicate internal student identity
+相同内部|Same internal
+出现多次；禁止自动合并。|appears more than once; automatic merge prohibited.
+重复学校学号|Duplicate school IDs
+不同学生记录使用同一学号，需核对身份。|Different student records share an ID. Verify identity.
+姓名疑似占位符；请核对是否为真实学生，不自动删除。|Name may be a placeholder. Verify student identity; no automatic deletion.
+日期无效，请核对。|Invalid date. Review.
+考试类型待分类。|Assessment type unclassified.
+待确认。|Confirmation required.
+已标记标准卷但未记录来源，请核实换算依据。|Marked as standard paper without source. Verify conversion basis.
+历史名单存在未知或重复学生。|Historical roster contains unknown or duplicate students.
+名学生的考试时行政班待确认。|students' assessment-time homerooms need confirmation.
+名学生的历史|students' historical
+与该计分记录不一致；请核实实际考试分组。|does not match the score sheet; verify actual assessment grouping.
+仅大小写、空格或全半角不同的|with only capitalization, whitespace or character-width differences
+名称，建议核对后统一。|names; review and standardize.
+同一学生、同一计分记录重复；不得自动删除。|Duplicate student in the same score sheet; no automatic deletion.
+重复的旧记录迁移标识。|Duplicate legacy migration identifier.
+成绩缺少学生或历史考试名单关联。|Scores lack a student or historical roster link.
+计分结构无效。|Invalid scoring structure.
+无效分值或未知字段|Invalid score or unknown field
+缺考与已录成绩同时存在。|Absence and recorded scores both exist.
+保存了一条无有效分数的非缺考记录。|A non-absent record has no valid scores.
+分数完全相同|Identical scores
+有重叠计分字段|Overlapping score fields
+同一展示场次。|Same displayed session.
+同日不同场次。|Separate sessions on the same date.
+涉及|Involves
+可能是重测或重复导入，需人工核实。|May be a reassessment or duplicate import; review manually.
+编辑学生|Edit student
+查看成绩|View results
+统一|Standardize
+需核对原始备份|Review original backup
+问题类型|Issue type
+涉及对象|Affected object
+核查依据|Evidence for review
+处理|Resolve
+对照原始分数|Compare original scores
+当前筛选没有发现问题。|No issues found with current filters.
+检查身份、分类、计分与重复风险，不自动改写任何数据。|Check identity, classification, scoring and duplicate risks without automatically rewriting data.
+工作区核查|Workspace review
+个计分记录|score sheets
+待核查项|Items to review
+项严重异常；其余为资料缺失或需要人工确认的记录。缺考、零分、未测技能及未填写试卷来源不视为异常。|critical issues; others are missing details or items needing manual confirmation. Absences, zero scores, untested skills and missing paper sources are not errors.
+当前为演示工作区。|This is a demo workspace.
+名称|Name
+导出核查清单|Export review checklist
+按问题计数，非学生人数|Counts issues, not students
+全部问题|All issues
+质量问题分类|Data quality issue category
+搜索质量问题|Search data quality issues
+最近一次|Most recent
+清理前备份|Pre-cleanup backup
+下载完整恢复点|Download full restore point
+分类|Category
+严重度|Severity
+对象|Object
+请选择原|Select original
+新名称和修改范围|New name and change scope
+名称过长|Name too long
+仅修正名称，不推断历史分组。|Correct names only; do not infer historical groups.
+返回质量中心|Back to data quality center
+选择原名称|Select original name
+项）|items)
+统一为|Standardize as
+输入或选择正确名称|Enter or select correct name
+历史考试|Historical assessments
+默认只修正历史考试名称。例如|By default, only historical assessment names are corrected. For example,
+必须由教师确认；系统不会擅自把教师名称、旧分组或不同学期的|requires teacher confirmation; teacher names, legacy groups and different-semester
+合并。即使改为相同名称，也不会合并独立考试或学生记录。|are not merged automatically. Identical names do not merge separate assessments or student records.
+预览影响范围|Preview affected scope
+历史计分记录|Historical score sheets
+查看受影响考试|View affected assessments
+确认统一名称|Confirm name standardization
+数据已改变，请重新预览|Data changed. Preview again.
+修改内容已变化，请重新预览|Changes differ. Preview again.
+存在受影响的成绩草稿，请先保存或取消|Affected score drafts exist. Save or discard them first.
+修改为|Change to
+原始成绩、学生身份与考试|Original scores, student identities and assessment
+不变。|are unchanged.
+无法建立恢复点|Could not create restore point
+名称已统一，成绩未改变|Names standardized; scores unchanged
+原始成绩|Original scores
+已有成绩已回填|Existing scores prefilled
+选择考试|Select assessment
+填分。补录、修改无需重新导入。|Enter scores. No reimport required to complete or correct scores.
+批量录分|Bulk score entry
+已恢复|Restored
+人次。|student entries.
+只合并归属，计分表、日期、级别、成绩、反馈与考试|Only session grouping changes; sheets, dates, levels, scores, feedback and assessment
+均保留。|are retained.
+没有符合条件的学生|No matching students
+份|drafts
+学生姓名 / Student|Student
+测试日期 / Date|Assessment date
+考试时 SET / Group|Group at assessment
+分项成绩 / Individual scores|Individual scores
+分技能表现 / Skill profile|Skill profile
+各 Part 表现 / Part performance|Part performance
+给家长的反馈 / Message to parents|Message to parents
+表现优势 / Strengths|Strengths
+下一步学习建议 / Next steps|Next steps
+School Learning Report / 校内学习报告|School Learning Report
+课堂原始分 / Raw score|Classroom raw score
+直接录分学生|Student for score entry
+全部 SET|All SETs
+选择 SET|Select SET
+当前 SET|Current SET
+考试时 SET|SET at assessment
+录分 SET|Score entry SET
+学生|Students
+请先保存家长反馈再切换语言。|Save parent feedback before switching language.
+中文 / English|Chinese / English
