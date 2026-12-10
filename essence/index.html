@@ -564,6 +564,12 @@ function availableSkills(e){return [...new Set(fields(e).map(f=>f.skill))];}
 function draftRows(e){return Object.values(e.rows||{});}
 function observedSkills(e,rs){let fs=fields(e),out=new Set();for(let r of rs||[])if(!r.absent)for(let f of fs)if(typeof r.scores?.[f.id]==='number')out.add(f.skill);return [...out];}
 function scopeInfo(e,rs){let available=availableSkills(e),actual=observedSkills(e,rs??recs(e)),explicit=Array.isArray(e.scope),planned=explicit?e.scope.filter(x=>available.includes(x)):actual.length?actual:available;let ids=available.filter(x=>planned.includes(x)||actual.includes(x));return{ids,explicit,inferred:!explicit&&actual.length>0};}
+function importedScoreScope(e,oldRows,newRows){
+ const previous=Array.isArray(e.scope)?e.scope:observedSkills(e,Object.values(oldRows));
+ const observed=observedSkills(e,Object.values(newRows));
+ if(!previous.length&&!observed.length)return e.scope;
+ return availableSkills(e).filter(skill=>previous.includes(skill)||observed.includes(skill));
+}
 function scopedFields(e,rs){let ids=scopeInfo(e,rs).ids;return fields(e).filter(f=>ids.includes(f.skill));}
 function scopeLabel(e,rs){let q=scopeInfo(e,rs);let labels=RULES[e.level].filter(s=>q.ids.includes(s.id)).map(s=>s.label);return (labels.length===RULES[e.level].length?'全技能':labels.join(' + ')||'未选择')+(q.inferred?'（按已录推定）':q.explicit?'':'（范围未确认）');}
 function scopeCoverage(e,rs=recs(e)){let fs=scopedFields(e,rs),map=new Map(rs.map(r=>[r.studentId,r])),out={complete:0,partial:0,absent:0,missing:0,N:e.roster.length};for(let st of e.roster){let r=map.get(st.id);if(r?.absent){out.absent++;continue;}let count=fs.filter(f=>typeof r?.scores?.[f.id]==='number'&&valid(f,r.scores[f.id])).length;if(fs.length&&count===fs.length)out.complete++;else if(count)out.partial++;else out.missing++;}return out;}
@@ -1385,8 +1391,7 @@ function externalScorePlan(tabs,e,oldRows){
  const selected=fs.length?fs:allFields.slice(0,1);
  const grid=[['StudentID','Name','Absent',...selected.map(f=>f.id)],...[...output.values()].map(r=>[r.st.id,r.st.name,r.status,...selected.map(f=>r.values.get(f.id)??'')])];
  const p=scoreImportPlan(grid,{...e,scope:availableSkills(e)},oldRows);
- const observed=observedSkills(e,Object.values(p.next));
- return {...p,scope:availableSkills(e).filter(k=>scopeInfo(e,Object.values(oldRows)).ids.includes(k)||observed.includes(k)),mapping:[...mapping],skipped:[...skipped],target:e.date+' · '+assessmentType(e)+' · '+e.set+' · '+e.level};
+ return {...p,scope:importedScoreScope(e,oldRows,p.next),mapping:[...mapping],skipped:[...skipped],target:e.date+' · '+assessmentType(e)+' · '+e.set+' · '+e.level};
 }
 function uploadedScoresPlan(tabs,e,oldRows,full=false){
  const signed=tabs.some(t=>t.rows.some(r=>r.some(v=>/^__(AtlasTemplate|StudentID|Baseline)$/i.test(String(v??'').trim()))));
@@ -1507,6 +1512,14 @@ function applyLegacyReplace(){
 
 /* Both import modes are visible together before any database write. */
 let importNative=false,importReadSerial=0;
+function matchingBackupScope(stored,incoming,storedRows,incomingRows){
+ const declared=Array.isArray(stored.scope),otherDeclared=Array.isArray(incoming.scope);
+ if(!declared&&!otherDeclared)return true;
+ const left=declared?stored.scope:observedSkills(stored,storedRows());
+ const right=otherDeclared?incoming.scope:observedSkills(incoming,incomingRows());
+ if((!declared||!otherDeclared)&&(!left.length||!right.length))return false;
+ return JSON.stringify([...new Set(left)].sort())===JSON.stringify([...new Set(right)].sort());
+}
 function nativeMergePlan(p,current){
  let next=JSON.parse(JSON.stringify(current)),r={next,addedStudents:0,matchedStudents:0,addedRecords:0,existingRecords:0,addedSheets:0,addedFeedback:0,addedNotes:0,issues:[],items:[]};
  const issue=(name,exam,reason)=>r.issues.push({name,exam,reason}),sidMap=new Map(),eidMap=new Map();
@@ -1533,7 +1546,15 @@ function nativeMergePlan(p,current){
     eidMap.set(e.id,target.id);continue;
    }
   }
-  if(t){let archived=!Array.isArray(e.mergedFrom)?(t.mergedFrom||[]).find(x=>x.id===e.id):null,basis=archived||t;let norm=x=>JSON.stringify([x.date,x.level,x.kind,x.set,x.source||'',x.speakingMax??null,fields(x).map(f=>[f.id,f.max,f.min,f.step]),x.scope||null]);if(norm(basis)!==norm(e)||JSON.stringify(basis.roster)!==JSON.stringify(roster)){issue(e.name,e.date,'已有场次的计分结构或名单不同，未覆盖');continue;}}
+  if(t){
+   const archived=!Array.isArray(e.mergedFrom)?t.mergedFrom?.find(x=>x.id===e.id):null,basis=archived||t;
+   const norm=x=>JSON.stringify([x.date,x.level,x.kind,x.set,x.source||'',x.speakingMax??null,fields(x).map(f=>[f.id,f.max,f.min,f.step])]);
+   const storedRows=()=>next.records.filter(r=>r.examId===t.id&&(!archived||r.originalExamId===archived.id));
+   const incomingRows=()=>p.data.records.filter(r=>r.examId===e.id);
+   if(norm(basis)!==norm(e)||JSON.stringify(basis.roster)!==JSON.stringify(roster)||!matchingBackupScope(basis,e,storedRows,incomingRows)){
+    issue(e.name,e.date,'已有场次的计分结构或名单不同，未覆盖');continue;
+   }
+  }
   else{t={...e,roster};if(t.legacySheet&&next.exams.some(x=>[x,...(x.mergedFrom||[])].some(y=>y.legacySheet===t.legacySheet))){issue(e.name,e.date,'已有同一来源场次，未自动重复添加');continue;}next.exams.push(t);newSheetIds.add(t.id);r.addedSheets++;}
   eidMap.set(e.id,t.id);}
  for(let x of p.data.records){let sid=sidMap.get(x.studentId),eid=eidMap.get(x.examId),e=next.exams.find(y=>y.id===eid);if(!sid||!e){issue('成绩',x.examId,'学生或场次未确认');continue;}let same=next.records.find(y=>y.studentId===sid&&y.examId===eid);if(same){if(equalScoreRecord(same,x)){r.existingRecords++;const incoming=savedFeedback(x),existing=savedFeedback(same);if(incoming&&!existing){same.parentFeedback={...incoming};r.addedFeedback++;}else if(incoming&&existing&&JSON.stringify(incoming)!==JSON.stringify(existing))issue('家长反馈',e.date,'已有不同教师反馈，保留现有版本');}else issue('成绩',e.date,'已有不同成绩，保留现有值');continue;}let sameDay=next.records.find(y=>{let z=next.exams.find(a=>a.id===y.examId);return y.studentId===sid&&z&&z.date===e.date&&z.level===e.level&&z.kind===e.kind&&assessmentType(z)===assessmentType(e);});if(sameDay){issue('成绩',e.date,'同日同级别已有记录，未自动重复导入');continue;}next.records.push({...x,studentId:sid,examId:eid});r.addedRecords++;}
@@ -1754,7 +1775,7 @@ function multiWorkbookPlan(tabs,e,oldRows){
  if(!count||!merged.size)errs.push({name:'工作簿',reason:'没有可识别的成绩工作表'});
  if(errs.length)return{next:oldRows,items:[],errors:errs,unchanged:0,modern:true,columns:byField.size};
  let fs=all.filter(f=>byField.has(f.id)),sig=scoreTemplateSignature(e,fs),combined=[['Student',...fs.map(f=>scoreHeader(f,e)),'Status','__StudentID','__AtlasTemplate','__Baseline'],...[...merged.values()].map(m=>[m.name,...fs.map(f=>m.values[f.id]??''),m.status,m.rawId,sig,m.base])];
- let p=scoreImportPlan(combined,{...e,scope:availableSkills(e)},oldRows),observed=observedSkills(e,Object.values(p.next));return{...p,scope:availableSkills(e).filter(k=>scopeInfo(e,Object.values(oldRows)).ids.includes(k)||observed.includes(k))};
+ let p=scoreImportPlan(combined,{...e,scope:availableSkills(e)},oldRows);return{...p,scope:importedScoreScope(e,oldRows,p.next)};
 }
 let workbookImport=null,workbookReadSerial=0;
 function openWorkbookImport(id){let e=exam(id);if(!e)return;rememberAssessment(e);workbookImport={id,base:JSON.stringify(db),preview:null,fromEntry:page==='assess'&&viewMode==='score-entry'};page='assess';viewMode='workbook-import';render();window.scrollTo(0,0);}
