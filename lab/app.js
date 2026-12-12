@@ -150,8 +150,8 @@ function start() {
   if (!db.exams.length) {
     people = directory(db); exam=undefined;student=undefined;
     app.innerHTML = `<main class="welcome"><div class="brand">Merit<span>我的班级</span></div><section><h1>${people.size?"已建立 "+people.size+" 份档案":"导入第一场考试"}</h1>
- <p>已有旧站备份可直接导入。首次录分可先下载模板。</p>
- <div class="stack">${btn("rosters","学生名单与 SET")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入旧站成绩 · JSON") : ""}${btn("restore", "恢复 Merit 备份")}</div>
+ <p>实验站和旧站的 JSON 备份都能直接导入。</p>
+ <div class="stack">${btn("rosters","学生名单与 SET")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON") : btn("restore", "恢复 Merit 备份")}</div>
  <input type="file" id="file" accept=".json" hidden>
  <small>数据只保存在当前浏览器，与演示数据分开。<br>支持 .xlsx、.csv 和从 Excel 粘贴。</small>
  </section><a href="./">查看演示班级</a></main>`;
@@ -171,6 +171,7 @@ function start() {
   allLevels = page === "group" && (!level || level === "all") && !params.has("practice") &&
     sitting(db, exam).length > 1;
   render();
+  if (requestedSet && requestedSet!==exam.set) toast("这份数据里没有 "+requestedSet+" 的考试，请检查备份来源。");
   if (page === "group" && params.has("practice") && practiceList.length) run(() => practice());
   if (page === "person" && params.has("history")) historyDialog();
   if (page === "entry" && params.has("batch")) run(() => batch(example === "import"));
@@ -203,7 +204,7 @@ const select = (id, label, ic, options) =>
   `<label class="select">${icon(ic)}<select id="${id}" aria-label="${label}">${options}</select>${icon("down")}</label>`;
 function filters() {
   const list = db.exams.filter((e) => e.set === exam.set).sort(order);
-  const sets = unique(db.exams.map((e) => e.set));
+  const sets = unique(db.exams.map((e) => e.set)).sort((a,b)=>a.localeCompare(b));
   const ls = unique(list.filter((e) => title(e) === title(exam)).map((e) => e.level));
   const multi = page === "group" && ls.length > 1;
   const levelsMenu = (multi ? option("all", "全部级别", allLevels ? "all" : "") : "") +
@@ -552,7 +553,7 @@ function data() {
   );
   show(`<h2>${classroom ? "我的班级" : "演示数据"}</h2><p>${people.size} 名学生 · ${totals.records} 条考试记录<br>${totals.fields} 个分数 · 缺考 ${totals.absent} 人次</p><p>数据仅保存在当前浏览器，请定期下载备份。<br>${classroom ? '<a href="./">查看演示班级</a>' : '<a href="?space=class">进入我的班级</a>'}</p>
  <p><small id="backupTime">${backupInfo()}${reminder()}</small></p>
- <div class="stack">${btn("rosters","学生名单与 SET","","people")}${btn("new","按 SET 新建考试","","plus")}${btn("backup", "下载数据备份", "", "download")}${classroom ? btn("legacy", "导入旧站成绩 · JSON") : ""}${btn("restore", "恢复 Merit 备份")}${localStorage.getItem(storageKey + "-previous") ? btn("historyRestore","查看恢复点") : ""}${classroom ? "" : btn("reset", "重置演示数据", "link")}</div><input type="file" id="file" accept=".json" hidden>`);
+ <div class="stack">${btn("rosters","学生名单与 SET","","people")}${btn("new","按 SET 新建考试","","plus")}${btn("backup", "下载数据备份", "", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON") : btn("restore", "恢复 Merit 备份")}${localStorage.getItem(storageKey + "-previous") ? btn("historyRestore","查看恢复点") : ""}${classroom ? "" : btn("reset", "重置演示数据", "link")}</div><input type="file" id="file" accept=".json" hidden>`);
 }
 function download(content, name, type) {
   const a = document.createElement("a");
@@ -827,15 +828,15 @@ document.addEventListener("click", (ev) => {
         break;
       case "backup":
         if (dirty) throw Error("请先保存成绩，再下载备份。");
-        download(JSON.stringify(db), "Merit-Backup-"+today()+".json", "application/json");
+        download(JSON.stringify(classroom ? db : {...db,demo:true}), (classroom?"Merit-Backup-":"Merit-Demo-")+today()+".json", "application/json");
         localStorage.setItem(storageKey+"-backupAt",String(Date.now()));
         if($("#backupTime"))$("#backupTime").textContent=backupInfo();
         if($("main footer")&&classroom)$("main footer").textContent="Merit · 剑桥成绩工作台　数据仅保存在当前浏览器";
         break;
       case "legacy": {
         if (!classroom || dirty) throw Error("请先保存当前成绩。");
-        const { legacyDialog } = await import("./legacy.js");
-        if (b.isConnected) legacyDialog({ db, exam, show, run, update });
+        const { legacyDialog } = await import("./legacy.js?v=2");
+        if (b.isConnected) legacyDialog(foundationContext());
         break;
       }
       case "restore":
@@ -973,6 +974,8 @@ try {
   }
   if (page === "person" && db.exams.length) await loadStudent();
   start();
+  if (classroom && location.hash.startsWith("#receive="))
+    await run(async()=> (await import("./receive.js")).receive({...foundationContext(),base}));
 } catch (err) {
   app.textContent = "无法打开本机实验数据，原记录已保留。" + err.message;
 }

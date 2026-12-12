@@ -339,12 +339,13 @@ function counts(db) {
 const timestamp = (n) =>
   n ? new Date(n).toLocaleString("zh-CN", { hour12: false, timeZone: "Asia/Shanghai" }) : "上一次保存前";
 export async function restoreScreen({ db, show, run, update }, file) {
+  const empty = !db.exams.length && !directory(db).size;
   const list = file ? [{ db: file }] : await snapshots();
   check(list.length, "首次修改保存后生成恢复点。");
   show(
-    `<h2>${file ? "恢复备份" : "恢复点"}</h2><p>恢复会替换当前工作区，原数据会先保存为恢复点。浏览器内最多保留最近 10 个版本。</p>
+    `<h2>${file ? "恢复备份" : "恢复点"}</h2><p>${empty?"请核对人数和分数。确认后会导入到当前浏览器的「我的班级」。":"恢复会替换当前工作区，原数据会先保存为恢复点。浏览器内最多保留最近 10 个版本。"}</p>
  ${file ? "" : `<label>选择保存前的版本<select id="snapshot">${list.map((x, i) => option(String(i), timestamp(x.time) + " · " + (i + 1), "0")).join("")}</select></label>`}
- <div id="compareRestore"></div><button class="primary" id="recover">确认恢复此版本</button>`,
+ <div id="compareRestore"></div><button class="primary" id="recover">${empty?"确认导入":"确认恢复此版本"}</button>`,
     "admin",
   );
   const preview = () => {
@@ -353,6 +354,15 @@ export async function restoreScreen({ db, show, run, update }, file) {
       b = counts(next);
     $("#compareRestore").innerHTML =
       `<table><thead><tr><th>内容</th><th>当前</th><th>恢复后</th></tr></thead><tbody>${["学生档案", "班级场次", "考试记录", "分项分数", "缺考人次"].map((v, i) => `<tr><th>${v}</th><td>${a[i]}</td><td>${b[i]}</td></tr>`).join("")}</tbody></table>`;
+    const groups = new Map();
+    for(const e of next.exams){
+      if(!groups.has(e.set))groups.set(e.set,new Set());
+      for(const p of e.roster)groups.get(e.set).add(p.id);
+    }
+    if(groups.size) {
+      const sets=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([s,ids])=>esc(s)+" "+ids.size+" 人");
+      $("#compareRestore").insertAdjacentHTML("beforeend", "<p>各 SET 历次考试去重人数<br>"+sets.join(" · ")+"</p>");
+    }
     const rows = (store) =>
       new Map(
         store.exams.flatMap((e) =>
@@ -378,7 +388,7 @@ export async function restoreScreen({ db, show, run, update }, file) {
     $("#recover").onclick = () =>
       run(
         () =>
-          confirm("确认用所选版本替换当前工作区？") &&
+          (empty || confirm("确认用所选版本替换当前工作区？")) &&
           update(next, next.exams[0]?.id, "group", "已恢复所选版本"),
       );
   };

@@ -196,11 +196,12 @@ export function mergeLegacy(db, file, fallback = "") {
   return { ...stats, next: conflicts.length ? null : validate(next) };
 }
 
-export function legacyDialog({ db, exam, show, run, update }) {
+export function legacyDialog(context) {
+  const {db,exam,show,run,update}=context;
   show(
-    `<h2>导入旧站成绩</h2><p>选择旧版成绩系统或 Cambridge Score Workspace 的完整 JSON 备份。只补录成绩，不覆盖原分。</p>
- <input type="file" accept=".json" aria-label="选择旧站备份" id="oldFile">
- <details><summary>粘贴 JSON</summary><textarea rows="3" aria-label="旧站备份内容"></textarea><button id="readOld">预览成绩</button></details>
+    `<h2>导入或恢复备份</h2><p>选择实验站、Merit 或旧站导出的 JSON。会先预览，再由你确认。</p>
+ <input type="file" accept=".json,application/json" aria-label="选择 JSON 备份" id="oldFile">
+ <details><summary>粘贴 JSON</summary><textarea rows="3" aria-label="备份内容"></textarea><button id="readOld">预览成绩</button></details>
  <label hidden id="fallback">原备份未注明类型，请确认所有练习卷属于同一类型<select><option value="">选择考试类型</option>${opts(types.slice(0, -1), "")}</select></label>
  <div id="oldPlan" aria-live="polite"></div>`,
     "batch",
@@ -224,8 +225,18 @@ export function legacyDialog({ db, exam, show, run, update }) {
     label.hidden = true;
     type.value = "";
   }
-  function preview() {
+  async function preview() {
     clear();
+    if (file?.demo || file?.data?.demo) throw Error("这是演示数据。请在实验站的「我的班级」下载备份。");
+    if (file?.version === 1 && Array.isArray(file.exams) && !Array.isArray(file.records)) {
+      const next=validate(file);
+      if(next.exams.some(e=>/^exam\d{3}$/.test(e.id)&&e.roster.some(p=>/^s\d{2}-\d+$/.test(p.id))))
+        throw Error("这份备份含演示班级。请从实验站的「我的班级」导出真实成绩。");
+      const checkSeq=seq;
+      const { restoreScreen } = await import("./foundation.js?v=2");
+      if (box.isConnected && seq === checkSeq) await restoreScreen(context,next);
+      return;
+    }
     const t = mergeLegacy(db, file, type.value);
     area.closest("details").open = false;
     if (t.needsType) {
@@ -261,7 +272,7 @@ export function legacyDialog({ db, exam, show, run, update }) {
     } catch {
       throw Error("请提供完整的 JSON 备份。");
     }
-    preview();
+    return preview();
   }
   area.oninput = () => {
     reset();
@@ -270,7 +281,7 @@ export function legacyDialog({ db, exam, show, run, update }) {
   $("#readOld").onclick = () =>
     run(() => {
       reset();
-      read(area.value);
+      return read(area.value);
     });
   picker.onchange = () =>
     run(async () => {
@@ -280,7 +291,7 @@ export function legacyDialog({ db, exam, show, run, update }) {
         f = picker.files[0];
       if (!f) return;
       const text = await f.text();
-      if (current === seq && box.isConnected) read(text);
+      if (current === seq && box.isConnected) return read(text);
     });
   type.onchange = () => run(preview);
 }
