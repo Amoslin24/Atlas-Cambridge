@@ -233,7 +233,7 @@ export function legacyDialog(context) {
       if(next.exams.some(e=>/^exam\d{3}$/.test(e.id)&&e.roster.some(p=>/^s\d{2}-\d+$/.test(p.id))))
         throw Error("这份备份含演示班级。请从实验站的「我的班级」导出真实成绩。");
       const checkSeq=seq;
-      const { restoreScreen } = await import("./foundation.js?v=2");
+      const { restoreScreen } = await import("./foundation.js");
       if (box.isConnected && seq === checkSeq) await restoreScreen(context,next);
       return;
     }

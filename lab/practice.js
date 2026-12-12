@@ -138,8 +138,8 @@ export function openPractice(ctx, partId, day) {
       const low = below(e, f, b);
       if ((filter === "low" && !low) || (filter === "missing" && b != null)) return "";
       if (!n && !edit)
-        return `<div class="pupil"><span>${name(p)}</span><span>${a}</span><span>${off ? "" : fmt((100 * a) / f.max) + "%"}</span><span class="retry">还差 ${fmt(goal - a)}${unit(e) === " 盾" ? " 盾" : " 分"}</span></div>`;
-      return `<div class="pupil"><span>${name(p)}</span><span>${a}</span>
+        return `<div class="pupil"><span translate="no">${name(p)}</span><span>${a}</span><span>${off ? "" : fmt((100 * a) / f.max) + "%"}</span><span class="retry">还差 ${fmt(goal - a)}${unit(e) === " 盾" ? " 盾" : " 分"}</span></div>`;
+      return `<div class="pupil"><span translate="no">${name(p)}</span><span>${a}</span>
    ${edit ? `<input type="number" aria-label="${name(p)} 复测分" inputmode="decimal" data-sid="${p.id}" value="${b ?? ""}" min="${f.min}" max="${f.max}" step="${f.step}" placeholder="—">` : `<b>${b ?? "—"}</b>`}
    <span class="${b == null ? "" : low ? "retry" : "met"}">${changeText(a, b)}</span></div>`;
     };

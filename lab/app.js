@@ -1,3 +1,4 @@
+import { setupDisplay, controls, ask, t } from "./display.js";
 import {
   brief,
   linkRecords,
@@ -54,10 +55,10 @@ import { overview, sitting } from "./overview.js";
 let allLevels = false, returnExam;
 let studentUI;
 async function loadStudent() {
-  if (!document.querySelector('link[href="report.css"]')) {
+  if (!document.querySelector('link[href="report.css?v=merit3"]')) {
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = "report.css";
+    style.href = "report.css?v=merit3";
     document.head.append(style);
   }
   studentUI ??= await import("./profile.js");
@@ -67,6 +68,7 @@ const $ = (q) => document.querySelector(q),
 const app = $("#app"),
   modal = $("#modal"),
   params = new URLSearchParams(location.search);
+const markLogo = `<svg viewBox="0 0 40 38" width="38" height="36" aria-hidden="true" fill="none"><path d="M2 5 17.9 13.5V34L2 26Z" fill="var(--accent)"/><path d="M38 5 22.1 13.5V34L38 26Z" fill="var(--bar)"/><path d="M9 1 20 7 31 1 31 5 20 11 9 5Z" fill="var(--gold)"/><path d="M8 23V15l4 2.2V25m16-3v-4l4-2v4" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity=".92"/></svg>`;
 const pages = { entry: "录成绩", group: "看班级", person: "看学生" };
 const unique = (a) => [...new Set(a)];
 const order = (a, b) => dateSort(a, b) || a.type.localeCompare(b.type);
@@ -100,7 +102,7 @@ function show(body, cls = "") {
   modal.showModal();
 }
 function changed() {
-  return dirty && !confirm("尚有未保存的内容，确定放弃这些修改吗？");
+  return dirty && !ask("尚有未保存的内容，确定放弃这些修改吗？");
 }
 function close() {
   if ($("#feedback") || $("#retest")) {
@@ -149,11 +151,12 @@ function reminder(){
 function start() {
   if (!db.exams.length) {
     people = directory(db); exam=undefined;student=undefined;
-    app.innerHTML = `<main class="welcome"><div class="brand">Merit<span>我的班级</span></div><section><h1>${people.size?"已建立 "+people.size+" 份档案":"导入第一场考试"}</h1>
+    app.innerHTML = `<header><div class="wrap introTop"><div class="brand">${markLogo}Merit<span>我的班级</span></div><div class="tools">${controls}</div></div></header>
+ <main class="welcome"><section><svg class="paperIcon" viewBox="0 0 140 104" aria-hidden="true" fill="none"><path d="M20 73 99 61l30 16-76 17Z" fill="var(--lav)"/><g transform="rotate(-12 60 50)"><rect x="34" y="15" width="62" height="75" rx="5" fill="var(--lav)" stroke="var(--bar)" stroke-width="1.8"/></g><g transform="rotate(7 75 48)"><rect x="46" y="9" width="61" height="78" rx="5" fill="white" stroke="var(--accent)" stroke-width="2"/><path d="M56 22h23m-23 6h37M56 68h41M56 76h28" stroke="var(--bar)" stroke-width="2" stroke-linecap="round"/><path d="M60 59V46m20 13V39m10 20V34" stroke="var(--accent)" stroke-width="7"/><path d="M70 59V50" stroke="var(--gold)" stroke-width="7"/></g><path d="m26 21 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="var(--gold)"/></svg><h1>${people.size?"已建立 "+people.size+" 份档案":"导入第一场考试"}</h1>
  <p>实验站和旧站的 JSON 备份都能直接导入。</p>
- <div class="stack">${btn("rosters","学生名单与 SET")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON") : btn("restore", "恢复 Merit 备份")}</div>
+ <div class="stack">${btn("rosters","学生名单与 SET","","people")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON","","history") : btn("restore", "恢复 Merit 备份")}</div>
  <input type="file" id="file" accept=".json" hidden>
- <small>数据只保存在当前浏览器，与演示数据分开。<br>支持 .xlsx、.csv 和从 Excel 粘贴。</small>
+ <small>数据只保存在当前浏览器，与演示数据分开。</small>
  </section><a href="./">查看演示班级</a></main>`;
     if (params.has("batch")&&!base) run(() => batch());
     return;
@@ -229,11 +232,11 @@ function render() {
     combined = p && allLevels,
     n = stats.students.filter((x) => x.status === "Partial" || x.complete).length,
     abs = stats.students.filter((x) => x.row?.absent).length;
-  app.innerHTML = `<header><div class="top wrap"><div class="brand"><svg viewBox="0 0 42 40" width="40" height="40" aria-hidden="true"><path d="M2 6 19 12V36L2 29Z" fill="#4f46d4"/><path d="M22 12 39 6V29L22 36Z" fill="#8580fa"/><path d="M10 1 27 7 21 10 10 6Z" fill="#6a66ee"/><path d="M8 14 14 16M8 20 14 22" stroke="#fff" stroke-width="2"/></svg>Merit<span>${classroom ? "我的班级" : example === "practice" ? "复测示例" : journey ? "跨学期示例" : example === "reading" ? "读写示例" : "实验版"}</span></div>
+  app.innerHTML = `<header><div class="top wrap"><div class="brand">${markLogo}Merit<span>${classroom ? "我的班级" : example === "practice" ? "复测示例" : journey ? "跨学期示例" : example === "reading" ? "读写示例" : "演示班级"}</span></div>
  <nav>${Object.entries(pages)
    .map(([k, v]) => btn("nav:" + k, v, page === k ? "active" : "", k))
    .join("")}</nav>
- <div class="tools">${btn("data", (classroom ? "数据管理" : "演示数据") + icon("down"), "plain", "data")}</div></div></header>
+ <div class="tools">${controls}${btn("data", (classroom ? "数据管理" : "演示数据") + icon("down"), "plain", "data")}</div></div></header>
  <main class="wrap"><div class="heading"><div class="title"><h1>${combined ? "班级总览" : p ? "班级分析" : page === "entry" ? "成绩录入" : "学生档案"}</h1>
  ${combined ? `<small>${sitting(db,exam).length} 个级别</small>` : p ? `<small>${n} 人有成绩 · ${abs} 人缺考${stats.students.length - n - abs ? " · " + (stats.students.length - n - abs) + " 人未录分" : ""}</small>` : ""}</div>${filters()}</div>
  ${combined ? overview(sitting(db, exam), people) : p ? groupView() : page === "entry" ? entry() : person()}
@@ -277,16 +280,16 @@ function table(rows, edit) {
     const voice = f.skill === "S" && speechEnabled(exam);
     const shield = voice ? spoken(exam, n) : null;
     if (edit) {
-      const field = `<input type="number" inputmode="decimal" aria-label="${esc(p.name)} ${part(exam, f)}" min="${f.min}" max="${f.max}" step="${f.step}" value="${n ?? ""}" data-field="${f.id}" ${p.row?.absent ? "disabled" : ""}>`;
+      const field = `<input type="number" inputmode="decimal" data-student-name="${esc(p.name)}" aria-label="${esc(p.name)} ${part(exam, f)}" min="${f.min}" max="${f.max}" step="${f.step}" value="${n ?? ""}" data-field="${f.id}" ${p.row?.absent ? "disabled" : ""}>`;
       return voice
         ? `<div class="voice">${field}<output aria-label="口语估算盾牌">${shield == null ? "—" : shield + "盾"}</output></div>`
         : field;
     }
-    return `<button data-act="student:${p.id}" title="${esc(p.name)} · ${part(exam, f)} · ${n == null ? "未录入" : off ? score(exam, n) : n + "/" + f.max}${shield == null ? "" : " · 课堂估算 " + shield + " 盾"}" class="tile ${c}">${n == null ? "—" : off ? n : fmt(rate(exam, f, n))}</button>`;
+    return `<button data-act="student:${p.id}" data-student-name="${esc(p.name)}" title="${esc(p.name)} · ${part(exam, f)} · ${n == null ? "未录入" : off ? score(exam, n) : n + "/" + f.max}${shield == null ? "" : " · 课堂估算 " + shield + " 盾"}" class="tile ${c}">${n == null ? "—" : off ? n : fmt(rate(exam, f, n))}</button>`;
   };
   return `<div class="scroll grid"><table class="${edit ? "entry" : "matrix"}"><thead><tr><th rowspan="2">学生姓名</th>${head}${total ? `<th rowspan="2">${edit ? "缺考" : btn("sort:all", (stats.label === "综合" ? "综合" : stats.label + (off ? "成绩" : "得分率")) + (sort === "all" ? " ↑" : ""), "plain")}</th>` : ""}</tr><tr>
  ${fs.map((f) => `<th>${edit ? short(f) + `<small>/ ${f.max}</small>` : btn("sort:" + f.id, short(f) + (sort === f.id ? " ↑" : ""), f === focus ? "em plain" : "plain")}</th>`).join("")}</tr></thead>
- <tbody>${rows.map((p, i) => `<tr data-sid="${p.id}"><th>${edit ? esc(p.name)+`<small class="rowState">${p.entryState}</small>` : btn("student:" + p.id, badge(p, i), "plain name")}${duplicate(p, stats.students) ? "<small>" + esc(people.get(p.id).number || people.get(p.id).home) + "</small>" : ""}</th>${fs.map((f) => `<td>${cell(p, f)}</td>`).join("")}${total ? `<td>${edit ? `<input type="checkbox" aria-label="${esc(p.name)}缺考" ${p.row?.absent ? "checked" : ""}>` : p.row?.absent ? "缺考" : score(exam, stats.value(p))}</td>` : ""}</tr>`).join("")}</tbody></table></div>${rows.length ? "" : '<p class="empty">本项暂无需要额外练习的学生</p>'}`;
+ <tbody>${rows.map((p, i) => `<tr data-sid="${p.id}"><th>${edit ? `<span translate="no">${esc(p.name)}</span>`+`<small class="rowState">${p.entryState}</small>` : btn("student:" + p.id, badge(p, i), "plain name")}${duplicate(p, stats.students) ? "<small>" + esc(people.get(p.id).number || people.get(p.id).home) + "</small>" : ""}</th>${fs.map((f) => `<td>${cell(p, f)}</td>`).join("")}${total ? `<td>${edit ? `<input type="checkbox" data-student-name="${esc(p.name)}" aria-label="${esc(p.name)}缺考" ${p.row?.absent ? "checked" : ""}>` : p.row?.absent ? "缺考" : score(exam, stats.value(p))}</td>` : ""}</tr>`).join("")}</tbody></table></div>${rows.length ? "" : '<p class="empty">本项暂无需要额外练习的学生</p>'}`;
 }
 function entry() {
   return `<section><div class="line actions"><div><h2>${exam.level} · ${official(exam) ? (YLE(exam.level) ? "正式盾牌" : "正式 Scale 成绩") : YLE(exam.level) ? "练习卷" : exam.standard ? "标准练习卷" : "普通练习卷"}</h2><small>${official(exam) ? "按正式成绩单录入。" : "输入各 Part 原始分。"}${speechEnabled(exam) ? "每科录齐即估算盾牌，口语分界可在编辑考试中调整。" : "可从 Excel 粘贴连续分数。"}</small></div>
@@ -300,7 +303,7 @@ function namesList() {
       .filter((p) => matches(p, query))
       .map(
         (p, i) =>
-          `<button data-act="openPerson:${p.id}" class="name ${student.id === p.id ? "chosen" : ""}">${badge(p, i)}<small>${esc(p.set)} · ${p.level}${p.number ? "<br>" + esc(p.number) : ""}</small></button>`,
+          `<button data-act="openPerson:${p.id}" class="name ${student.id === p.id ? "chosen" : ""}">${badge(p, i)}<small translate="no">${esc(p.set)} · ${p.level}${p.number ? "<br>" + esc(p.number) : ""}</small></button>`,
       )
       .join("");
   }
@@ -393,7 +396,7 @@ function bindPicker(fresh) {
       rows
         .map(
           (p) =>
-            `<label><input type="checkbox" value="${p.id}" ${chosen.has(p.id) ? "checked" : ""}> ${esc(p.name)} <small>${esc([p.number, p.home, p.set, p.level].filter(Boolean).join(" · "))}</small></label>`,
+            `<label translate="no"><input type="checkbox" value="${p.id}" ${chosen.has(p.id) ? "checked" : ""}> ${esc(p.name)} <small>${esc([p.number, p.home, p.set, p.level].filter(Boolean).join(" · "))}</small></label>`,
         )
         .join("") || `<small>${q ? "没有匹配的学生" : "可搜索其他分组的学生或在下方新增"}</small>`;
     count();
@@ -553,7 +556,7 @@ function data() {
   );
   show(`<h2>${classroom ? "我的班级" : "演示数据"}</h2><p>${people.size} 名学生 · ${totals.records} 条考试记录<br>${totals.fields} 个分数 · 缺考 ${totals.absent} 人次</p><p>数据仅保存在当前浏览器，请定期下载备份。<br>${classroom ? '<a href="./">查看演示班级</a>' : '<a href="?space=class">进入我的班级</a>'}</p>
  <p><small id="backupTime">${backupInfo()}${reminder()}</small></p>
- <div class="stack">${btn("rosters","学生名单与 SET","","people")}${btn("new","按 SET 新建考试","","plus")}${btn("backup", "下载数据备份", "", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON") : btn("restore", "恢复 Merit 备份")}${localStorage.getItem(storageKey + "-previous") ? btn("historyRestore","查看恢复点") : ""}${classroom ? "" : btn("reset", "重置演示数据", "link")}</div><input type="file" id="file" accept=".json" hidden>`);
+ <div class="stack">${btn("rosters","学生名单与 SET","","people")}${btn("new","按 SET 新建考试","","plus")}${btn("backup", "下载数据备份", "", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON","","history") : btn("restore", "恢复 Merit 备份")}${localStorage.getItem(storageKey + "-previous") ? btn("historyRestore","查看恢复点") : ""}${classroom ? "" : btn("reset", "重置演示数据", "link")}</div><input type="file" id="file" accept=".json" hidden>`);
 }
 function download(content, name, type) {
   const a = document.createElement("a");
@@ -572,12 +575,12 @@ function csv() {
   download(
     "\uFEFF" +
       [
-        ["姓名", "学号", ...stats.fs.map((f) => part(exam, f)), "缺考"],
+        ["姓名", "学号", ...stats.fs.map((f) => part(exam, f)), "缺考"].map(t),
         ...stats.students.map((p) => [
           p.name,
           people.get(p.id).number,
           ...stats.fs.map((f) => p.row?.scores[f.id]),
-          p.row?.absent ? "是" : "",
+          p.row?.absent ? t("是") : "",
         ]),
       ]
         .map((line) => line.map(quote).join(","))
@@ -660,7 +663,7 @@ function collect() {
     if (absent || Object.keys(values).length) scores[id] = { absent, scores: values };
     else delete scores[id];
   }
-  if (review && !confirm("已修改有教师反馈的成绩。确定保留原评语并保存分数吗？请在报告中核对评语。")) return;
+  if (review && !ask("已修改有教师反馈的成绩。确定保留原评语并保存分数吗？请在报告中核对评语。")) return;
   return { ...exam, scores };
 }
 async function run(fn) {
@@ -835,7 +838,7 @@ document.addEventListener("click", (ev) => {
         break;
       case "legacy": {
         if (!classroom || dirty) throw Error("请先保存当前成绩。");
-        const { legacyDialog } = await import("./legacy.js?v=2");
+        const { legacyDialog } = await import("./legacy.js");
         if (b.isConnected) legacyDialog(foundationContext());
         break;
       }
@@ -843,7 +846,7 @@ document.addEventListener("click", (ev) => {
         $("#file").click();
         break;
       case "reset":
-        if (!classroom && confirm("确认恢复演示数据？"))await update(await sample(),exam.id,"group");
+        if (!classroom && ask("确认恢复演示数据？"))await update(await sample(),exam.id,"group");
         break;
     }
   });
@@ -896,7 +899,7 @@ document.onchange = (ev) =>
       if (
         el.checked &&
         inputs.some((x) => x.value) &&
-        !confirm("保存后将清除这位学生本场成绩，确认缺考吗？")
+        !ask("保存后将清除这位学生本场成绩，确认缺考吗？")
       ) {
         el.checked = false;
         return;
@@ -945,7 +948,7 @@ document.onpaste = (ev) => {
     );
     if (
       edits.some(([i, v]) => i.value !== "" && +i.value !== v) &&
-      !confirm("覆盖选中范围的已有成绩？空白单元格会保留原分。")
+      !ask("覆盖选中范围的已有成绩？空白单元格会保留原分。")
     )
       return;
     edits.forEach(([i, v]) => {
@@ -965,6 +968,7 @@ document.onkeydown = (ev) => {
   }
 };
 try {
+  await setupDisplay();
   base = localStorage.getItem(storageKey);
   db = base ? validate(JSON.parse(base)) : classroom ? { version: 1, exams: [] } : await sample();
   db = withDirectory(db);

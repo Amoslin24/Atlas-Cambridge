@@ -27,13 +27,13 @@ export function overviewData(exams) {
 function chart(e, active, low) {
   return groups(active).map((fs) => {
     const name = skillName(e, fs[0].skill);
-    return `<div class="cluster" style="flex:${fs.length}">${fs.map((f) => {
+    return `<div class="cluster" data-skill="${fs[0].skill}" style="flex:${fs.length}">${fs.map((f) => {
       const height = official(e) ? rate(e, f, f.value) : f.value;
       const label = `${e.level} ${part(e, f)} · ${score(e, f.value)} · ${f.count} 人`;
       return `<button class="stem${low === f ? " lowest" : ""}" data-act="detail:${e.id}:${f.id}"
         aria-label="${label}" title="${label}"><i style="height:${height}%"></i>
         <span>${short(f).startsWith("P") ? short(f) : ""}</span></button>`;
-    }).join("")}<small>${name}</small></div>`;
+    }).join("")}<small title="${name}">${name}</small></div>`;
   }).join("");
 }
 function card({e, students, active, label, count, average}) {
@@ -47,7 +47,7 @@ function card({e, students, active, label, count, average}) {
     ? `<small> · 估算 ${fmt(avg(estimates))} 盾</small>` : "";
   return `<section class="levelCard"><div class="line"><h2>${button(detail, e.level, "plain")} <small>${n} 人有成绩</small></h2>
     ${button(detail,"查看分析","link")}</div>
-    ${low ? `<div class="levelMean">${count ? `${label}${official(e) ? "平均" : "平均得分率"} <b>${score(e, average)}</b>${shields}${count !== n ? "（" + count + " 人）" : ""}` : "已录分项平均成绩"}</div>
+    ${low ? `<div class="levelMean">${count ? `<b>${score(e, average)}</b> ${label}${official(e) ? "平均" : "平均得分率"}${shields}${count !== n ? "（" + count + " 人）" : ""}` : "已录分项平均成绩"}</div>
     <div class="miniPlot">${chart(e, active, low)}</div>
     <div class="lowNote">${active.length > 1 ? "最低" : "已录"} · ${part(e,low)} <b>${score(e, low.value)}</b></div>` : '<p class="muted">本场暂无成绩</p>'}
     </section>`;
@@ -96,7 +96,7 @@ export function overview(exams, people) {
   const data = overviewData(exams, people);
   const { total, graded, blank, absent, pending, sections } = data;
   const counts = [["本场名单",total],["有成绩",graded],["其中待补录",pending],["缺考",absent],["未录分",blank]];
-  return `<div class="classCounts">${counts.map(([k,v]) => `<div>${k}<b>${v}</b></div>`).join("")}</div>
+  return `<div class="classCounts">${counts.map(([k,v],i) => `<div>${i===1?`<i class="coverage" aria-hidden="true" style="--done:${total?100*graded/total:0}%"></i>`:""}<span>${k}</span><b>${v}</b></div>`).join("")}</div>
     <div class="levelCards" style="--levels:${Math.min(3,sections.length)}">${sections.map(card).join("")}</div>
     ${roster(data,people)}`;
 }

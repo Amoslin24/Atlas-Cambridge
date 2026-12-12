@@ -1,3 +1,4 @@
+import {ask, t} from "./display.js";
 import { RULES, YLE } from "./rules.js";
 import { validate, levels, types, norm, setName, findExam, today, skillName, snapshots } from "./model.js";
 import { directory, details, lookup, matches } from "./students.js";
@@ -24,7 +25,7 @@ export function planRoster(db, rows, manual = false) {
   const keys = header.map(
     (h) =>
       ({
-        schoolid: "学号",
+        schoolid: "学号", status:"状态",
         studentid: "学号",
         name: "姓名",
         class: "行政班",
@@ -47,7 +48,7 @@ export function planRoster(db, rows, manual = false) {
     const get = (k) => String(cells[keys.indexOf(k)] ?? "").trim();
     const number = get("学号"),
       name = get("姓名"),
-      status = get("状态"),
+      status = ({active:"在班",left:"离校"})[norm(get("状态"))] ?? get("状态"),
       at = "第 " + (i + 2) + " 行";
     check(!cells.includes("#公式"), at + " 请先将公式转换成值。");
     const old = manual ? index.get(cells.at(-1)) : by.number(number);
@@ -88,7 +89,7 @@ export function rosterManager({ db, exam, people, show, run, download, update },
  <details id="bulk" ${people.size ? "" : "open"}><summary>新增学生或批量导入名单</summary>
  <p>按学号匹配。仅更新表中的学生，离校须在状态列明确填写。Excel 读取首张可见表。</p>
  <div class="flexTools"><button id="rosterExport">下载名单模板</button><input type="file" aria-label="选择名单" id="rosterFile" accept=".xlsx,.csv,.tsv"></div>
- <textarea rows="4" aria-label="粘贴名单" placeholder="粘贴带表头的 Excel 数据">${columns.join("\t")}\n</textarea>
+ <textarea rows="4" aria-label="粘贴名单" placeholder="粘贴带表头的 Excel 数据">${columns.map(t).join("\t")}\n</textarea>
  <button id="rosterPreview">预览导入</button></details><div id="rosterDiff" aria-live="polite"></div>`,
     "admin",
   );
@@ -106,8 +107,8 @@ export function rosterManager({ db, exam, people, show, run, download, update },
       .map((p) => {
         const [no, name, home, group, level, status] = draft.get(p.id) || row(p);
         const field = (c, v, ro = false) =>
-          `<input aria-label="${esc(name + " " + c)}" value="${esc(v)}" ${ro ? "readonly" : ""}>`;
-        return `<tr data-person="${p.id}"><td>${field("学号", no, !!p.number)}</td><td>${esc(name)}</td><td>${field("行政班", home)}</td><td>${field("SET", group)}</td><td><select aria-label="${esc(name)} 级别">${opts(levels, level)}</select></td><td><select aria-label="${esc(name)} 状态">${opts(["在班", "离校"], status)}</select></td></tr>`;
+          `<input data-student-name="${esc(name)}" aria-label="${esc(name + " " + c)}" value="${esc(v)}" ${ro ? "readonly" : ""}>`;
+        return `<tr data-person="${p.id}"><td>${field("学号", no, !!p.number)}</td><td translate="no">${esc(name)}</td><td>${field("行政班", home)}</td><td>${field("SET", group)}</td><td><select data-student-name="${esc(name)}" aria-label="${esc(name)} 级别">${opts(levels, level)}</select></td><td><select data-student-name="${esc(name)}" aria-label="${esc(name)} 状态">${opts(["在班", "离校"], status)}</select></td></tr>`;
       })
       .join("");
   }
@@ -135,7 +136,7 @@ export function rosterManager({ db, exam, people, show, run, download, update },
     diff.innerHTML = `<h3>${list.length} 人有变动 · 新增 ${list.filter((x) => !x.old).length} 人</h3><div class="review">${list
       .map(({ old, p }) => {
         const desc = (q) => [label(q), q.home, q.number].filter(Boolean).join(" · ");
-        return `<div>${esc(p.name)}　${old ? esc(desc(old)) : "新增"} → ${esc(desc(p))}</div>`;
+        return `<div><span translate="no">${esc(p.name)}</span>　${old ? esc(desc(old)) : "新增"} → ${esc(desc(p))}</div>`;
       })
       .join("")}</div><button class="primary">确认更新名单</button>`;
     diff.querySelector("button").onclick = () =>
@@ -168,7 +169,7 @@ export function rosterManager({ db, exam, people, show, run, download, update },
       const { writeBook } = await import("./excel.js");
       const list = all("tbody tr").map((tr) => row(people.get(tr.dataset.person)));
       download(
-        writeBook([columns, ...(list.length ? list : [["", "", "", "", "", ""]])]),
+        writeBook([columns.map(t), ...list.map(r=>[...r.slice(0,-1),t(r.at(-1))])]),
         "Merit-SET-" + today() + ".xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       );
@@ -227,7 +228,7 @@ export function sittingForm({ db, exam, people, show, run, update }) {
   check(choices.length, "请先在学生名单中添加在班学生。");
   show(
     `<form id="sitting"><div class="line"><h2>新建考试</h2>${exam ? button("single", "自选学生建单级别考试", "link") : ""}</div>
- <div class="flexTools"><label>当前 SET<select name="group">${opts(choices, exam?.set)}</select></label><label>考试日期<input required type="date" name="day" value="${today()}"></label>
+ <div class="flexTools"><label>当前 SET<select translate="no" name="group">${opts(choices, exam?.set)}</select></label><label>考试日期<input required type="date" name="day" value="${today()}"></label>
  <label>考试类型<select name="category">${opts(types, "模拟考试")}</select></label></div>
  <div><h3>级别与测评范围</h3><small>按当前名单分组。只勾选本次测评的科目，未测科目不必补录。</small></div>
  <div id="combinations"></div>
@@ -286,7 +287,7 @@ export function sittingForm({ db, exam, people, show, run, update }) {
     $("#assign").innerHTML = list
       .map((p) => {
         selection.set(p.id, p.level);
-        return `<label class="line"><span>${esc(p.name)} <small>${esc(p.number || p.home)}</small></span><select data-id="${p.id}">${opts([...levels, "不参加"], p.level)}</select></label>`;
+        return `<label class="line"><span translate="no">${esc(p.name)} <small>${esc(p.number || p.home)}</small></span><select data-id="${p.id}">${opts([...levels, "不参加"], p.level)}</select></label>`;
       })
       .join("");
     grouped();
@@ -388,7 +389,7 @@ export async function restoreScreen({ db, show, run, update }, file) {
     $("#recover").onclick = () =>
       run(
         () =>
-          (empty || confirm("确认用所选版本替换当前工作区？")) &&
+          (empty || ask("确认用所选版本替换当前工作区？")) &&
           update(next, next.exams[0]?.id, "group", "已恢复所选版本"),
       );
   };

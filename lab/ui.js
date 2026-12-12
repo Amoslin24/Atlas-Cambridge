@@ -7,6 +7,7 @@ export const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const icons = {
+  history: "M4 5v5h5M4 10a8.5 8.5 0 1 1 1 7M12 7v5l3 2",
   edit: "M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z",
   entry: "M8 4H5a2 2 0 0 0-2 2v14a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1v-6M10 15l4-1 8-9-3-3-9 9z",
   group: "M4 20v-7h4v7zm6 0V4h4v16zm6 0V9h4v11z",
@@ -30,7 +31,7 @@ export const button = (a, t, c = "", ic = "") =>
   `<button type="button" data-act="${a}" class="${c}">${ic ? icon(ic) : ""}${t}</button>`;
 export const option = (v, t, s) =>
   `<option value="${esc(v)}" ${s === v ? "selected" : ""}>${esc(t)}</option>`;
-export const badge = (p, i) => `<span class="avatar a${i % 5}">${esc([...p.name][0])}</span>${esc(p.name)}`;
+export const badge = (p, i) => `<span translate="no" class="avatar a${i % 5}">${esc([...p.name][0])}</span><span translate="no">${esc(p.name)}</span>`;
 export const score = (e, n) => (n == null ? "—" : fmt(n) + unit(e));
 export const groups = (fs) =>
   Array.from(new Set(fs.map((f) => f.skill)), (s) => fs.filter((f) => f.skill === s));
@@ -105,16 +106,16 @@ export function bars(e, fs, focus) {
  ${groups(fs)
    .map(
      (group) =>
-       `<div class="series" style="flex:${group.length}">${group.map((f) => `<button class="col ${f === focus ? "focus" : ""}" data-act="part:${f.id}" title="${part(e, f)} · ${score(e, f.value)} · ${f.count} 人"><span class="bar" style="height:${Math.max(0, official(e) ? rate(e, f, f.value) : f.value)}%"><b>${fmt(f.value)}</b></span><span class="x">${short(f)}</span></button>`).join("")}<span class="seriesName">${skillName(e, group[0].skill)}</span></div>`,
+       `<div class="series" data-skill="${group[0].skill}" style="flex:${group.length}">${group.map((f) => `<button class="col ${f === focus ? "focus" : ""}" data-act="part:${f.id}" title="${part(e, f)} · ${score(e, f.value)} · ${f.count} 人"><span class="bar" style="height:${Math.max(0, official(e) ? rate(e, f, f.value) : f.value)}%"><b>${fmt(f.value)}</b></span><span class="x">${short(f)}</span></button>`).join("")}<span class="seriesName" title="${skillName(e,group[0].skill)}">${skillName(e, group[0].skill)}</span></div>`,
    )
    .join("")}</div></div>`;
 }
 export const art = `<svg class="art" aria-hidden="true" viewBox="0 0 132 102" fill="none">
-<path d="M87 9c31 10 47 46 23 72-24 28-87 18-97-14C1 30 53-1 87 9" fill="#dfdffd"/>
-<g stroke="#373973" stroke-width="2" stroke-linejoin="round"><path d="M9 44l37-9 52 25-43 28L9 64z" fill="#7371ef"/><path d="M10 56l35-13 52 22-42 19-45-23z" fill="white"/>
-<path d="M8 39l38-12 52 25-41 24L8 53z" fill="#9594fb"/><path d="M57 76l-1 12M11 52v-8l32-10 14 6 39 4v8L57 71z" fill="#fafaff"/>
+<path d="M87 9c31 10 47 46 23 72-24 28-87 18-97-14C1 30 53-1 87 9" fill="var(--lav)"/>
+<g stroke="var(--deep)" stroke-width="2" stroke-linejoin="round"><path d="M9 44l37-9 52 25-43 28L9 64z" fill="var(--bar)"/><path d="M10 56l35-13 52 22-42 19-45-23z" fill="white"/>
+<path d="M8 39l38-12 52 25-41 24L8 53z" fill="var(--bar)"/><path d="M57 76l-1 12M11 52v-8l32-10 14 6 39 4v8L57 71z" fill="var(--hover)"/>
 <path d="M10 43q18-16 39-4 14-15 44-15l4 21q-22 1-40 22Q37 48 10 43Z" fill="white"/><path d="M49 39l8 28M18 42l22 8m-14-12 15 6m21 5 16-10m-15 16 18-11" stroke="#918fd6"/>
-<path d="M78 68l5-15 30-38q5-4 11 7L94 61z" fill="#ffc670"/><path d="M78 68l5-15 11 8z" fill="white"/><path d="M78 68l2-6 5 3z" fill="#373973"/><path d="M108 22l11 8M87 56l25-31"/></g>
-<path fill="#716de6" d="M37 4q2 11 11 12-9 2-11 12-1-10-11-12 10-1 11-12M111 67q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9"/></svg>`;
+<path d="M78 68l5-15 30-38q5-4 11 7L94 61z" fill="#ffc670"/><path d="M78 68l5-15 11 8z" fill="white"/><path d="M78 68l2-6 5 3z" fill="var(--deep)"/><path d="M108 22l11 8M87 56l25-31"/></g>
+<path fill="var(--accent)" d="M37 4q2 11 11 12-9 2-11 12-1-10-11-12 10-1 11-12M111 67q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9"/></svg>`;
 
 export const opts = (a, k) => a.map((v) => option(v, v, k)).join("");

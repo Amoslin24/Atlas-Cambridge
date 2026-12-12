@@ -45,7 +45,7 @@ export async function receive(context) {
       if (next.demo || !next.exams.length) throw Error("没有可转入的真实考试。");
       if (base !== localStorage.getItem(storageKey)) throw Error("另一页刚保存了成绩，请刷新后导入备份。");
       if (base !== null) {
-        const { restoreScreen } = await import("./foundation.js?v=2");
+        const { restoreScreen } = await import("./foundation.js");
         if (waiting.isConnected) await restoreScreen(context, next);
         return;
       }

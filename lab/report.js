@@ -1,7 +1,8 @@
+import {language} from "./display.js";
 import { YLE, RULES } from "./rules.js";
 import { fmt, official, part, skillName, rate, title, short } from "./model.js";
 import { esc, button, advice } from "./ui.js";
-export function shields(n, color = "#5755d8") {
+export function shields(n, color = "var(--accent)") {
   return `<span class="shields" aria-label="${n} 盾">${[1, 2, 3, 4, 5].map((i) => `<svg viewBox="0 0 22 24" width="21" height="24" fill="${n >= i ? color : "#e5e8f1"}" aria-hidden="true"><path d="M2 2h18v10q0 6-9 11Q2 18 2 12z"/><path d="M11 5v13q6-3 6-7V5" fill="#fff" opacity=".23"/></svg>`).join("")}</span>`;
 }
 const names = {
@@ -157,7 +158,7 @@ export function statement(e, p, { recorded, done, best, weak, progress }) {
   const header = `<header class="paperHead"><div class="imprint"><svg viewBox="0 0 42 40" aria-hidden="true"><path d="M2 6 19 12V36L2 29Z" fill="#17375b"/><path d="M22 12 39 6V29L22 36Z" fill="#336788"/><path d="M10 1 27 7 21 10 10 6Z" fill="#b28b43"/><path d="M8 14 14 16M8 20 14 22" stroke="#fff" stroke-width="2"/></svg>Merit</div>
     <div>英语学习报告<small>English Progress Report</small></div></header>
     <div class="identity">
-    <div><h2>${esc(p.name)}</h2><small>SET ${esc(e.set)}</small></div>
+    <div><h2 translate="no">${esc(p.name)}</h2><small translate="no">SET ${esc(e.set)}</small></div>
     <div><b>${examNames[e.level]}${only ? " · " + skillName(e, best.skill) : ""}</b><small>${title(e)}</small></div>
     </div>`;
   const details = !off && (!one || recorded.length > 1) ? breakdown(e, p, recorded, only) : "";
@@ -191,11 +192,11 @@ export function statement(e, p, { recorded, done, best, weak, progress }) {
         : ""
       : "";
   const message = esc(e.notes[p.id] ?? hint);
-  return `<div class="paperTools">${button("print", "打印 / PDF", "primary", "print")}</div>
+  return `<div class="paperTools">${language}${button("print", "打印 / PDF", "primary", "print")}</div>
   <article class="paper">${header}
   ${results}${details}
   ${findings}${progress}
   <div class="teacher"><div class="line">${heading("教师反馈与练习建议", "Next steps")}${button("saveNote", "保存反馈", "link")}</div>
-    <textarea aria-label="教师反馈" id="feedback" placeholder="写下本次表现和下一步练习建议" maxlength="3000" rows="2">${message}</textarea><p id="printed">${message}</p></div>
+    <textarea aria-label="教师反馈" id="feedback" ${e.notes[p.id]==null?"data-suggestion":""} placeholder="写下本次表现和下一步练习建议" maxlength="3000" rows="2">${message}</textarea><p id="printed">${message}</p></div>
   <footer class="paperFoot"><span>Merit　/　${e.level}</span>${e.date}</footer></article>`;
 }

@@ -81,8 +81,10 @@ export function readTable(raw) {
   if (/^\d{5}$/.test(date)) date = new Date((Number(date) - 25569) * 86400000).toISOString().slice(0, 10);
   date = date?.replace(/^(\d{4}-\d\d-\d\d)[T ]00:00:00$/, "$1");
   const caption = title.trim().split("\n")[0];
+  const typeNames = ["Baseline","Midterm","End of semester","Mock exam","Official exam"];
   const type =
     meta(/^考试类型$/) ||
+    types[typeNames.findIndex(t=>caption.split(" · ").includes(t))] ||
     types.find((t) => caption.includes(t)) ||
     (caption.includes("期中") ? "期中考试" : "");
   return { head, body, hint: { level, set, date, type }, at };
@@ -160,14 +162,16 @@ export function transfer(db, config, table, overwrite = false, extend = false) {
       if (!f || f.max !== Number(pair[2])) fail(s + " 的满分与 " + exam.level + " 不匹配。");
       return f.id;
     }
-    const key = code.replace(/^([rlu])_p/, "$1");
+    const key = code.replace(/^reading&writing|^reading/,"阅读").replace(/^writing/,"写作")
+      .replace(/^listening/,"听力").replace(/^speaking/,"口语").replace(/^useofenglish/,"语用")
+      .replace(/^阅读/,yl?"读写":"阅读").replace(/^([rlu])_p/, "$1");
     const f = fs.find((f) =>
       [f.id, part(exam, f), f.label, part(exam, f).replace("Part ", "P")].some(
         (v) => norm(v).replace("·", "") === key.replace("·", ""),
       ),
     );
     if (f) {
-      const max = s.match(/满分\s*(\d+)/)?.[1];
+      const max = s.match(/(?:满分|max)\s*(\d+)/i)?.[1];
       if (max && Number(max) !== f.max) fail(s + " 与本场满分不一致。");
       return f.id;
     }

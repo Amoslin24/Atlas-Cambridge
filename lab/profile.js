@@ -11,25 +11,25 @@ function radar(e, p, students, fs) {
   ];
   const points = (vals) => vals.map((v, i) => mark(i, v * 0.86).join(",")).join(" ");
   const grid = [25, 50, 75, 100]
-    .map((k) => `<polygon points="${points(Array(n).fill(k))}" fill="none" stroke="#dce0ef"/>`)
+    .map((k) => `<polygon points="${points(Array(n).fill(k))}" fill="none" stroke="var(--line)"/>`)
     .join("");
   const coords = (i, s) => (official(e) ? rate(e, fs[i], s.value) : s.value);
   const mean = p.skills.map((s, i) =>
     avg(students.filter((a) => a.skills[i]?.complete).map((a) => coords(i, a.skills[i]))),
   );
   const my = p.skills.map((s, i) => coords(i, s));
-  return `<svg class="radar" viewBox="0 0 318 235" role="img" aria-label="学生与班级各技能对比">${grid}${my
+  return `<svg class="radar" viewBox="-20 0 358 235" role="img" aria-label="学生与班级各技能对比">${grid}${my
     .map((_, i) => {
       const [x, y] = mark(i, 101);
-      return `<path d="M159 115L${mark(i, 86)}" stroke="#dce0ef"/><text x="${x}" y="${y + 6}" text-anchor="middle">${skillName(e, p.skills[i].id)}</text>`;
+      return `<path d="M159 115L${mark(i, 86)}" stroke="var(--line)"/><text x="${159+(x-159)*1.15}" y="${y + 6}" text-anchor="middle">${skillName(e, p.skills[i].id)}</text>`;
     })
     .join("")}
- <polygon points="${points(mean)}" fill="#31b79819" stroke="#168974" stroke-width="2" stroke-dasharray="5 3"/>
- <polygon points="${points(my)}" fill="#6860f036" stroke="#5854dc" stroke-width="2.5"/>
+ <polygon points="${points(mean)}" fill="var(--ref)" fill-opacity=".06" stroke="var(--ref)" stroke-width="2" stroke-dasharray="5 3"/>
+ <polygon points="${points(my)}" fill="var(--bar)" fill-opacity=".24" stroke="var(--accent)" stroke-width="2.5"/>
  ${my
    .map((v, i) => {
      const [x, y] = mark(i, v * 0.86);
-     return `<circle cx="${x}" cy="${y}" r="4" fill="#5854dc"/>`;
+     return `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent)"/>`;
    })
    .join("")}</svg>`;
 }
@@ -51,9 +51,9 @@ function trend(e, series) {
     93 - ((v - (mx + mn) / 2) * 82) / spread,
   ]);
   return `<svg class="trend" viewBox="0 0 478 184" role="img" aria-label="同级别同计分方式的历次成绩">
- ${[52, 93, 134].map((y) => `<path d="M24 ${y}h430" stroke="#e1e5f1" stroke-dasharray="5 4"/>`).join("")}
- <polyline fill="none" stroke="#5d57db" stroke-width="3" points="${points.join(" ")}"/>
- ${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#5d57db" stroke-width="3"/><text x="${x}" y="${y - 16}" text-anchor="middle">${score(e, series[i].v)}</text><text x="${x}" y="170" text-anchor="middle">${series[i].date.slice(2)}</text>`).join("")}</svg>`;
+ ${[52, 93, 134].map((y) => `<path d="M24 ${y}h430" stroke="var(--line)" stroke-dasharray="5 4"/>`).join("")}
+ <polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${points.join(" ")}"/>
+ ${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="var(--accent)" stroke-width="3"/><text x="${x}" y="${y - 16}" text-anchor="middle">${score(e, series[i].v)}</text><text x="${x}" y="170" text-anchor="middle">${series[i].date.slice(2)}</text>`).join("")}</svg>`;
 }
 function comparison(e, p, rows) {
   const one = rows.every((f) => f.skill === rows[0].skill) && p.skills.some((s) => s.complete);
@@ -79,7 +79,7 @@ export function profile(e, p, { fs, students }, exams, metric, report = false, c
   const changed = current && (current.set !== e.set || current.level !== e.level);
   const heading = report
     ? ""
-    : `<div class="line"><div><h2>${esc(current?.name ?? p.name)} <small>${esc(e.set)} · ${e.level}</small></h2><small>${title(e)}${changed ? "　当前 " + esc(current.set) + " · " + current.level : ""}</small></div>
+    : `<div class="line"><div><h2><span translate="no">${esc(current?.name ?? p.name)}</span> <small>${esc(e.set)} · ${e.level}</small></h2><small>${title(e)}${changed ? "　当前 " + esc(current.set) + " · " + current.level : ""}</small></div>
  <div class="personBtns">${button("personEdit", "编辑档案", "link")}${button("history", "历次考试", "", "calendar")}${best ? button("report", "家长报告", "primary", "report") : ""}</div></div>`;
   if (!best) return heading + `<p class="empty">${p.row?.absent ? "本场缺考" : "还没有录入成绩"}</p>`;
   const done = p.skills.filter((s) => s.complete);
@@ -187,7 +187,7 @@ export function resultText(e, id) {
 }
 export function timeline(p, exam, filter = "") {
   const terms = [...new Set(p.exams.map((e) => semester(e.date)))];
-  return `<div class="recordTop"><h2>${esc(p.name)}</h2>${button("personEdit", "编辑档案", "link", "edit")}</div>
+  return `<div class="recordTop"><h2 translate="no">${esc(p.name)}</h2>${button("personEdit", "编辑档案", "link", "edit")}</div>
  <small>${esc([p.number && "学号 " + p.number, p.home && "行政班 " + p.home, "当前 " + p.set + " · " + p.level].filter(Boolean).join("　"))}</small>
  <div class="recordFilter"><b>历次考试</b><select aria-label="筛选学期" id="semester">${option("", "全部学期", filter)}${terms.map((t) => option(t, t, filter)).join("")}</select></div>
  ${terms

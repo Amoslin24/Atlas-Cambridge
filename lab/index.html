@@ -5,12 +5,29 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Merit · 剑桥成绩工作台</title>
     <link rel="icon" type="image/svg+xml" href="merit.svg" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=merit3" />
+    <script type="importmap">
+      {
+        "imports": {
+          "./ui.js": "./ui.js?v=merit3",
+          "./overview.js": "./overview.js?v=merit3",
+          "./practice.js": "./practice.js?v=merit3",
+          "./profile.js": "./profile.js?v=merit3",
+          "./report.js": "./report.js?v=merit3",
+          "./legacy.js": "./legacy.js?v=merit3",
+          "./batch.js": "./batch.js?v=merit3",
+          "./foundation.js": "./foundation.js?v=merit3",
+          "./classfile.js": "./classfile.js?v=merit3",
+          "./display.js": "./display.js?v=merit3",
+          "./english.js": "./english.js?v=merit3"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
     <dialog id="modal"></dialog>
     <div id="toast" role="status" hidden></div>
-    <script type="module" src="app.js?v=merit2"></script>
+    <script type="module" src="app.js?v=merit3"></script>
   </body>
 </html>

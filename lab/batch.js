@@ -1,3 +1,4 @@
+import {t} from "./display.js";
 import { readTable, transfer } from "./classfile.js";
 import { YLE } from "./rules.js";
 import { scopedFields, levels, types, part, classroom, title, findExam, today } from "./model.js";
@@ -77,8 +78,8 @@ export function batch({ db, exam, people, show, run, download, update, example =
  ${skipped ? `<p>已保留 ${skipped} 个不同的原分。要更新这些分数，请选「覆盖」。</p>` : ""}
  ${ignored.length ? `<small>不导入${esc(ignored.join("、"))}。</small>` : ""}
  ${weighted ? "<small>写作按各题合计，口语按 2、2、2、3 加权。</small>" : ""}
- ${added.length ? `<details ${confirmNew ? "open" : ""}><summary>核对名单 · 新档案 ${added.filter((p) => p.newPerson).length} 人</summary><div class="review">${added.map((p) => `<div>${esc([p.name, p.number, p.home].filter(Boolean).join(" · "))}　${p.newPerson ? "新档案" : "已有档案"}</div>`).join("")}</div></details>` : ""}
- ${changes.length ? `<div class="scroll"><table><thead><tr><th>学生</th><th>项目</th><th>原值</th><th>新值</th></tr></thead><tbody>${changes.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.field}</td><td>${c.before}</td><td>${c.after}</td></tr>`).join("")}</tbody></table></div>` : ""}
+ ${added.length ? `<details ${confirmNew ? "open" : ""}><summary>核对名单 · 新档案 ${added.filter((p) => p.newPerson).length} 人</summary><div class="review">${added.map((p) => `<div><span translate="no">${esc([p.name, p.number, p.home].filter(Boolean).join(" · "))}</span>　${p.newPerson ? "新档案" : "已有档案"}</div>`).join("")}</div></details>` : ""}
+ ${changes.length ? `<div class="scroll"><table><thead><tr><th>学生</th><th>项目</th><th>原值</th><th>新值</th></tr></thead><tbody>${changes.map((c) => `<tr><td translate="no">${esc(c.name)}</td><td>${c.field}</td><td>${c.before}</td><td>${c.after}</td></tr>`).join("")}</tbody></table></div>` : ""}
  ${confirmNew ? `<p><label><input type="checkbox" id="verified"> 确认将以上 ${added.length} 人加入已有名单</label></p>` : ""}
  ${review ? "<p>已有教师评语会保留，请在保存后复核。</p>" : ""}
  ${changes.length || added.length ? `<button type="button" id="apply" class="primary">${fresh ? "创建考试并保存" : "确认保存"}</button>` : "<p>没有需要保存的变更。</p>"}`;
@@ -135,12 +136,12 @@ export function batch({ db, exam, people, show, run, download, update, example =
       const fs = scopedFields(findExam(db,e)||e);
       const list = findExam(db, e)?.roster || [];
       const rows = [
-        ["姓名", "学号", "行政班", ...fs.map((f) => part(e, f) + "（满分 " + f.max + "）"), "缺考"],
+        ["姓名", "学号", "行政班", ...fs.map((f) => part(e, f) + "（满分 " + f.max + "）"), "缺考"].map(t),
         ...list.map((p) => [p.name, people.get(p.id).number, people.get(p.id).home]),
       ];
       if (!list.length) for (let i = 0; i < 30; i++) rows.push(["", ""]);
       const { writeBook } = await import("./excel.js");
-      const caption = [e.set ? "SET【" + e.set + "】" : "", e.level, e.type, e.date]
+      const caption = [e.set ? "SET【" + e.set + "】" : "", e.level, t(e.type), e.date]
         .filter(Boolean)
         .join(" · ");
       download(
@@ -149,8 +150,8 @@ export function batch({ db, exam, people, show, run, download, update, example =
           "-" +
           e.level +
           "-" +
-          (e.kind === "practice" ? "原始分" : "正式成绩") +
-          "-模板.xlsx",
+          t(e.kind === "practice" ? "原始分" : "正式成绩") +
+          "-"+t("模板")+".xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       );
     });
