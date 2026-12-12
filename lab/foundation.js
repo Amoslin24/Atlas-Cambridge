@@ -169,7 +169,7 @@ export function rosterManager({ db, exam, people, show, run, download, update },
       const list = all("tbody tr").map((tr) => row(people.get(tr.dataset.person)));
       download(
         writeBook([columns, ...(list.length ? list : [["", "", "", "", "", ""]])]),
-        "Atlas-SET-" + today() + ".xlsx",
+        "Merit-SET-" + today() + ".xlsx",
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       );
     });

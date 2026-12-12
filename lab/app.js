@@ -149,9 +149,9 @@ function reminder(){
 function start() {
   if (!db.exams.length) {
     people = directory(db); exam=undefined;student=undefined;
-    app.innerHTML = `<main class="welcome"><div class="brand">Atlas<span>我的班级</span></div><section><h1>${people.size?"已建立 "+people.size+" 份档案":"导入第一场考试"}</h1>
+    app.innerHTML = `<main class="welcome"><div class="brand">Merit<span>我的班级</span></div><section><h1>${people.size?"已建立 "+people.size+" 份档案":"导入第一场考试"}</h1>
  <p>已有旧站备份可直接导入。首次录分可先下载模板。</p>
- <div class="stack">${btn("rosters","学生名单与 SET")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入旧站成绩 · JSON") : ""}${btn("restore", "恢复 Atlas Lab 备份")}</div>
+ <div class="stack">${btn("rosters","学生名单与 SET")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入旧站成绩 · JSON") : ""}${btn("restore", "恢复 Merit 备份")}</div>
  <input type="file" id="file" accept=".json" hidden>
  <small>数据只保存在当前浏览器，与演示数据分开。<br>支持 .xlsx、.csv 和从 Excel 粘贴。</small>
  </section><a href="./">查看演示班级</a></main>`;
@@ -228,7 +228,7 @@ function render() {
     combined = p && allLevels,
     n = stats.students.filter((x) => x.status === "Partial" || x.complete).length,
     abs = stats.students.filter((x) => x.row?.absent).length;
-  app.innerHTML = `<header><div class="top wrap"><div class="brand"><svg viewBox="0 0 42 40" width="40" height="40" aria-hidden="true"><path d="M2 6 19 12V36L2 29Z" fill="#4f46d4"/><path d="M22 12 39 6V29L22 36Z" fill="#8580fa"/><path d="M10 1 27 7 21 10 10 6Z" fill="#6a66ee"/><path d="M8 14 14 16M8 20 14 22" stroke="#fff" stroke-width="2"/></svg>Atlas<span>${classroom ? "我的班级" : example === "practice" ? "复测示例" : journey ? "跨学期示例" : example === "reading" ? "读写示例" : "实验版"}</span></div>
+  app.innerHTML = `<header><div class="top wrap"><div class="brand"><svg viewBox="0 0 42 40" width="40" height="40" aria-hidden="true"><path d="M2 6 19 12V36L2 29Z" fill="#4f46d4"/><path d="M22 12 39 6V29L22 36Z" fill="#8580fa"/><path d="M10 1 27 7 21 10 10 6Z" fill="#6a66ee"/><path d="M8 14 14 16M8 20 14 22" stroke="#fff" stroke-width="2"/></svg>Merit<span>${classroom ? "我的班级" : example === "practice" ? "复测示例" : journey ? "跨学期示例" : example === "reading" ? "读写示例" : "实验版"}</span></div>
  <nav>${Object.entries(pages)
    .map(([k, v]) => btn("nav:" + k, v, page === k ? "active" : "", k))
    .join("")}</nav>
@@ -236,7 +236,7 @@ function render() {
  <main class="wrap"><div class="heading"><div class="title"><h1>${combined ? "班级总览" : p ? "班级分析" : page === "entry" ? "成绩录入" : "学生档案"}</h1>
  ${combined ? `<small>${sitting(db,exam).length} 个级别</small>` : p ? `<small>${n} 人有成绩 · ${abs} 人缺考${stats.students.length - n - abs ? " · " + (stats.students.length - n - abs) + " 人未录分" : ""}</small>` : ""}</div>${filters()}</div>
  ${combined ? overview(sitting(db, exam), people) : p ? groupView() : page === "entry" ? entry() : person()}
- <footer>${journey ? '独立示例，修改仅保留在此示例中。 <a href="./">返回实验版</a>' : "Atlas · 剑桥成绩工作台　数据仅保存在当前浏览器" + reminder()}</footer></main>`;
+ <footer>${journey ? '独立示例，修改仅保留在此示例中。 <a href="./">返回实验版</a>' : "Merit · 剑桥成绩工作台　数据仅保存在当前浏览器" + reminder()}</footer></main>`;
 }
 function groupView() {
   const { students, active: fs, average, label, count } = stats;
@@ -552,7 +552,7 @@ function data() {
   );
   show(`<h2>${classroom ? "我的班级" : "演示数据"}</h2><p>${people.size} 名学生 · ${totals.records} 条考试记录<br>${totals.fields} 个分数 · 缺考 ${totals.absent} 人次</p><p>数据仅保存在当前浏览器，请定期下载备份。<br>${classroom ? '<a href="./">查看演示班级</a>' : '<a href="?space=class">进入我的班级</a>'}</p>
  <p><small id="backupTime">${backupInfo()}${reminder()}</small></p>
- <div class="stack">${btn("rosters","学生名单与 SET","","people")}${btn("new","按 SET 新建考试","","plus")}${btn("backup", "下载数据备份", "", "download")}${classroom ? btn("legacy", "导入旧站成绩 · JSON") : ""}${btn("restore", "恢复 Atlas Lab 备份")}${localStorage.getItem(storageKey + "-previous") ? btn("historyRestore","查看恢复点") : ""}${classroom ? "" : btn("reset", "重置演示数据", "link")}</div><input type="file" id="file" accept=".json" hidden>`);
+ <div class="stack">${btn("rosters","学生名单与 SET","","people")}${btn("new","按 SET 新建考试","","plus")}${btn("backup", "下载数据备份", "", "download")}${classroom ? btn("legacy", "导入旧站成绩 · JSON") : ""}${btn("restore", "恢复 Merit 备份")}${localStorage.getItem(storageKey + "-previous") ? btn("historyRestore","查看恢复点") : ""}${classroom ? "" : btn("reset", "重置演示数据", "link")}</div><input type="file" id="file" accept=".json" hidden>`);
 }
 function download(content, name, type) {
   const a = document.createElement("a");
@@ -827,10 +827,10 @@ document.addEventListener("click", (ev) => {
         break;
       case "backup":
         if (dirty) throw Error("请先保存成绩，再下载备份。");
-        download(JSON.stringify(db), "Atlas-Lab-"+today()+".json", "application/json");
+        download(JSON.stringify(db), "Merit-Backup-"+today()+".json", "application/json");
         localStorage.setItem(storageKey+"-backupAt",String(Date.now()));
         if($("#backupTime"))$("#backupTime").textContent=backupInfo();
-        if($("main footer")&&classroom)$("main footer").textContent="Atlas · 剑桥成绩工作台　数据仅保存在当前浏览器";
+        if($("main footer")&&classroom)$("main footer").textContent="Merit · 剑桥成绩工作台　数据仅保存在当前浏览器";
         break;
       case "legacy": {
         if (!classroom || dirty) throw Error("请先保存当前成绩。");

@@ -154,7 +154,7 @@ export function statement(e, p, { recorded, done, best, weak, progress }) {
     : !done.length
       ? "仅列出已录入的分项"
       : (yl ? "盾牌" : "Scale") + " 为课堂估算" + (done.some((s) => s.limit) ? "，超出范围仅显示上下限" : "");
-  const header = `<header class="paperHead"><div class="imprint"><svg viewBox="0 0 42 40" aria-hidden="true"><path d="M2 6 19 12V36L2 29Z" fill="#17375b"/><path d="M22 12 39 6V29L22 36Z" fill="#336788"/><path d="M10 1 27 7 21 10 10 6Z" fill="#b28b43"/><path d="M8 14 14 16M8 20 14 22" stroke="#fff" stroke-width="2"/></svg>Atlas</div>
+  const header = `<header class="paperHead"><div class="imprint"><svg viewBox="0 0 42 40" aria-hidden="true"><path d="M2 6 19 12V36L2 29Z" fill="#17375b"/><path d="M22 12 39 6V29L22 36Z" fill="#336788"/><path d="M10 1 27 7 21 10 10 6Z" fill="#b28b43"/><path d="M8 14 14 16M8 20 14 22" stroke="#fff" stroke-width="2"/></svg>Merit</div>
     <div>英语学习报告<small>English Progress Report</small></div></header>
     <div class="identity">
     <div><h2>${esc(p.name)}</h2><small>SET ${esc(e.set)}</small></div>
@@ -197,5 +197,5 @@ export function statement(e, p, { recorded, done, best, weak, progress }) {
   ${findings}${progress}
   <div class="teacher"><div class="line">${heading("教师反馈与练习建议", "Next steps")}${button("saveNote", "保存反馈", "link")}</div>
     <textarea aria-label="教师反馈" id="feedback" placeholder="写下本次表现和下一步练习建议" maxlength="3000" rows="2">${message}</textarea><p id="printed">${message}</p></div>
-  <footer class="paperFoot"><span>Atlas　/　${e.level}</span>${e.date}</footer></article>`;
+  <footer class="paperFoot"><span>Merit　/　${e.level}</span>${e.date}</footer></article>`;
 }

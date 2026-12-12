@@ -178,7 +178,7 @@ export function mergeLegacy(db, file, fallback = "") {
     e.scores[id] = { absent, scores: { ...old?.scores, ...scores } };
   }
   const stats = {
-    source: cam ? "Cambridge Score Workspace" : "Atlas",
+    source: cam ? "Cambridge Score Workspace" : "旧版成绩系统",
     students: ids.size,
     records: rows.length,
     fields,
@@ -198,7 +198,7 @@ export function mergeLegacy(db, file, fallback = "") {
 
 export function legacyDialog({ db, exam, show, run, update }) {
   show(
-    `<h2>导入旧站成绩</h2><p>选择 Atlas 或 Cambridge Score Workspace 的 JSON 备份。只补录成绩，不覆盖原分。</p>
+    `<h2>导入旧站成绩</h2><p>选择旧版成绩系统或 Cambridge Score Workspace 的完整 JSON 备份。只补录成绩，不覆盖原分。</p>
  <input type="file" accept=".json" aria-label="选择旧站备份" id="oldFile">
  <details><summary>粘贴 JSON</summary><textarea rows="3" aria-label="旧站备份内容"></textarea><button id="readOld">预览成绩</button></details>
  <label hidden id="fallback">原备份未注明类型，请确认所有练习卷属于同一类型<select><option value="">选择考试类型</option>${opts(types.slice(0, -1), "")}</select></label>

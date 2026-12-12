@@ -145,7 +145,7 @@ export function batch({ db, exam, people, show, run, download, update, example =
         .join(" · ");
       download(
         writeBook(rows, caption),
-        (e.set || "Atlas") +
+        (e.set || "Merit") +
           "-" +
           e.level +
           "-" +
