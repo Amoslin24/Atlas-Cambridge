@@ -106,7 +106,7 @@ export function bars(e, fs, focus) {
  ${groups(fs)
    .map(
      (group) =>
-       `<div class="series" data-skill="${group[0].skill}" style="flex:${group.length}">${group.map((f) => `<button class="col ${f === focus ? "focus" : ""}" data-act="part:${f.id}" title="${part(e, f)} · ${score(e, f.value)} · ${f.count} 人"><span class="bar" style="height:${Math.max(0, official(e) ? rate(e, f, f.value) : f.value)}%"><b>${fmt(f.value)}</b></span><span class="x">${short(f)}</span></button>`).join("")}<span class="seriesName" title="${skillName(e,group[0].skill)}">${skillName(e, group[0].skill)}</span></div>`,
+       `<div class="series" data-skill="${group[0].skill}" style="flex:${group.length}">${group.map((f) => `<button data-risk="${f.value != null && f.value < target(e,f)}" class="col ${f === focus ? "focus" : ""}" data-act="part:${f.id}" title="${part(e, f)} · ${score(e, f.value)} · ${f.count} 人"><span class="bar" style="height:${Math.max(0, official(e) ? rate(e, f, f.value) : f.value)}%"><b>${fmt(f.value)}</b></span><span class="x">${short(f)}</span></button>`).join("")}<span class="seriesName" title="${skillName(e,group[0].skill)}">${skillName(e, group[0].skill)}</span></div>`,
    )
    .join("")}</div></div>`;
 }

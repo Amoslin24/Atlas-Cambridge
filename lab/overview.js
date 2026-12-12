@@ -1,6 +1,6 @@
 import { levels, summary, fmt, official, skillName, part, rate, short } from "./model.js";
 import { avg, YLE } from "./rules.js";
-import { esc, button, badge, score, groups } from "./ui.js";
+import { esc, button, badge, score, groups, target } from "./ui.js";
 
 const graded = (p) => p.complete || p.status === "Partial";
 export const sitting = (db, e) => db.exams.filter(
@@ -30,7 +30,7 @@ function chart(e, active, low) {
     return `<div class="cluster" data-skill="${fs[0].skill}" style="flex:${fs.length}">${fs.map((f) => {
       const height = official(e) ? rate(e, f, f.value) : f.value;
       const label = `${e.level} ${part(e, f)} · ${score(e, f.value)} · ${f.count} 人`;
-      return `<button class="stem${low === f ? " lowest" : ""}" data-act="detail:${e.id}:${f.id}"
+      return `<button data-risk="${f.value < target(e,f)}" class="stem${low === f ? " lowest" : ""}" data-act="detail:${e.id}:${f.id}"
         aria-label="${label}" title="${label}"><i style="height:${height}%"></i>
         <span>${short(f).startsWith("P") ? short(f) : ""}</span></button>`;
     }).join("")}<small title="${name}">${name}</small></div>`;
@@ -49,7 +49,7 @@ function card({e, students, active, label, count, average}) {
     ${button(detail,"查看分析","link")}</div>
     ${low ? `<div class="levelMean">${count ? `<b>${score(e, average)}</b> ${label}${official(e) ? "平均" : "平均得分率"}${shields}${count !== n ? "（" + count + " 人）" : ""}` : "已录分项平均成绩"}</div>
     <div class="miniPlot">${chart(e, active, low)}</div>
-    <div class="lowNote">${active.length > 1 ? "最低" : "已录"} · ${part(e,low)} <b>${score(e, low.value)}</b></div>` : '<p class="muted">本场暂无成绩</p>'}
+    <div class="lowNote" data-risk="${low.value < target(e,low)}">${active.length > 1 ? "最低" : "已录"} · ${part(e,low)} <b>${score(e, low.value)}</b></div>` : '<p class="muted">本场暂无成绩</p>'}
     </section>`;
 }
 function mark(e, value, estimate) {

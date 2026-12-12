@@ -4,12 +4,14 @@ let en = false;
 let doc;
 const languageKey = "merit-language",
   paletteKey = "merit-palette";
+const palettes = { cream: ["米白橙", "Cream"], ink: ["黑白灰", "Mono"], indigo: ["靛蓝", "Indigo"], pine: ["松绿", "Pine"] };
 export const t = (s) => (en ? translate(s) : s);
 export const ask = (s) => confirm(t(s));
 export const language =
   '<button type="button" class="language" data-language translate="no"></button>';
 export const controls =
-  '<button type="button" class="palette" data-palette translate="no"><i></i></button>' +
+  '<select data-palette class="palette" translate="no">' +
+  Object.keys(palettes).map(key => `<option value="${key}"></option>`).join("") + "</select>" +
   language;
 
 const originals = new WeakMap();
@@ -61,15 +63,12 @@ function paint(node) {
     return;
   }
   if (node.hasAttribute("data-palette")) {
-    const green = doc.documentElement.dataset.palette === "pine";
-    node.title = en
-      ? green
-        ? "Use indigo"
-        : "Use pine green"
-      : green
-        ? "切换为靛蓝"
-        : "切换为松绿";
-    node.setAttribute("aria-label", node.title);
+    node.setAttribute("aria-label", en ? "Colour scheme" : "配色");
+    for (const option of node.options) {
+      const label = palettes[option.value][Number(en)];
+      if (option.textContent !== label) option.textContent = label;
+    }
+    node.value = doc.documentElement.dataset.palette;
     return;
   }
   if (node.getAttribute("translate") === "no") return;
@@ -107,8 +106,8 @@ function keep(key, v) {
   } catch {}
 }
 function palette(next) {
-  doc.documentElement.dataset.palette = next;
-  doc.querySelectorAll("button[data-palette]").forEach(paint);
+  doc.documentElement.dataset.palette = Object.hasOwn(palettes, next) ? next : "cream";
+  doc.querySelectorAll("select[data-palette]").forEach(paint);
 }
 async function setLanguage(next, save) {
   if (next) {
@@ -131,9 +130,19 @@ async function setLanguage(next, save) {
 export async function setupDisplay() {
   doc = document;
   const params = new URLSearchParams(location.search);
-  palette(
-    (params.get("theme") || read(paletteKey)) === "pine" ? "pine" : "indigo",
-  );
+  palette(params.get("theme") || read(paletteKey) || "cream");
+  function clearOverride(key) {
+    const url = new URL(location.href);
+    if (!url.searchParams.has(key)) return;
+    url.searchParams.delete(key);
+    doc.defaultView.history.replaceState(null, "", url);
+  }
+  doc.addEventListener("change", ({target}) => {
+    if (!target.matches("select[data-palette]")) return;
+    palette(target.value);
+    keep(paletteKey, target.value);
+    clearOverride("theme");
+  });
   const watcher = new doc.defaultView.MutationObserver((mutations) => {
     for (const m of mutations) {
       for (const n of m.addedNodes) if (n.isConnected) paint(n);
@@ -149,27 +158,14 @@ export async function setupDisplay() {
     if (e.target.id === "feedback") e.target.dataset.edited = "1";
   });
   doc.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-language],button[data-palette]");
+    const btn = e.target.closest("button[data-language]");
     if (!btn) return;
-    if (btn.hasAttribute("data-palette")) {
-      const next =
-        doc.documentElement.dataset.palette === "pine" ? "indigo" : "pine";
-      palette(next);
-      keep(paletteKey, next);
-    } else {
-      btn.disabled = true;
-      try {
-        await setLanguage(!en, true);
-      } finally {
-        btn.disabled = false;
-      }
-    }
-    const key = btn.hasAttribute("data-palette") ? "theme" : "lang";
-    if (params.has(key)) {
-      params.delete(key);
-      const url = new URL(location.href);
-      url.search = params.toString();
-      doc.defaultView.history.replaceState(null, "", url);
+    btn.disabled = true;
+    try {
+      await setLanguage(!en, true);
+      clearOverride("lang");
+    } finally {
+      btn.disabled = false;
     }
   });
   await setLanguage((params.get("lang") || read(languageKey)) === "en", false);

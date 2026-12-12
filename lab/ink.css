@@ -1,0 +1,159 @@
+/* Switch the display without rebuilding a score grid or changing its contents. */
+.tools select.palette {
+  background: var(--page,white) var(--chev) no-repeat right 6px center;
+  padding: 0 26px 0 10px;
+  font-size: .875rem;
+  width: auto;
+}
+.tools .language {font-size:.875rem}
+@media(max-width: 860px) {
+  .top nav button {padding-inline:6px}
+  .top nav .icon {display:none}
+}
+@media(max-width: 480px) {
+  .tools select.palette {padding:0 19px 0 6px;background-position:right 3px center;font-size:.8125rem}
+  .tools .language {padding-inline:6px}
+  .tools [data-act=data] {padding-inline:2px}
+  .introTop .brand span {display:none}
+}
+@media(max-width: 365px) {
+  .top .brand svg {display:none}
+  .tools .language {font-size:.75rem}
+}
+
+html[data-palette=ink] {
+  --ink:#161616;
+  --muted:#606060;
+  --line:#dedede;
+  --accent:#151515;
+  --bar:#565656;
+  --lav:#f1f1f1;
+  --surface:#f7f7f7;
+  --hover:#f4f4f4;
+  --medium:#dedede;
+  --high:#bcbcbc;
+  --deep:#151515;
+  --gold:#191919;
+  --attention:#171717;
+  --ref:#757575;
+  --signal:#d83445;
+  --risk:#b01a30;
+  --wash:#fff0f1;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23444444' stroke-width='1.6'/%3E%3C/svg%3E");
+  accent-color:var(--ink);
+}
+/* Cream uses the exact same layout as Mono. Orange graphics and text
+   have separate colours so small labels retain their contrast. */
+html[data-palette=cream] {
+  --page:#f5f2e4;
+  --deepest:#302731;
+  --gridline:#e1dbca;
+  --avatar:#e8e2d5;
+  --wash-hover:#f9cfb5;
+  --button-hover:#534650;
+  --ink:#3e343d;
+  --muted:#665960;
+  --line:#d4cebd;
+  --accent:#3e343d;
+  --bar:#554953;
+  --lav:#eae5d9;
+  --surface:#eee9d8;
+  --hover:#e8e2d3;
+  --medium:#dbd5cb;
+  --high:#c1b8b5;
+  --deep:#332932;
+  --gold:#3e343d;
+  --attention:#3e343d;
+  --ref:#74636b;
+  --signal:#f35430;
+  --risk:#a8300e;
+  --wash:#ffdcc4;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%233e343d' stroke-width='1.6'/%3E%3C/svg%3E");
+  accent-color:var(--ink);
+  & .brand svg path:nth-child(3) {fill:var(--signal)}
+  & .top nav button.active {border-bottom-color:var(--signal)}
+  & .top .tools .language {background:transparent}
+  & .top .tools .language:hover {background:var(--hover)}
+  & .trend circle {fill:var(--page)}
+  & .shields svg[fill="#e5e8f1"] {fill:var(--medium)}
+  & .classList thead tr:first-child th:first-child {background:var(--surface)}
+  & .entry input[type=number]:enabled:not(:invalid), & textarea {background-color:#fffdf5}
+  & .entry input[type=number]:enabled:not(:invalid):focus {background-color:#fff5e8;outline-color:var(--risk)}
+  & .report {--page:white}
+}
+html:is([data-palette=ink],[data-palette=cream]) {
+  & body {background:var(--page,white)}
+  & :is(section, .insight, dialog, .welcome section) {border-radius:10px;box-shadow:none}
+  & :is(button:not(nav button,.avatar),select,input,textarea) {border-radius:6px}
+  &[data-palette=ink] .brand svg path:nth-child(3) {fill:#909090}
+  &[data-palette=ink] .top nav button.active {border-bottom-color:var(--ink)}
+  & .classCounts {border:none;background:var(--surface);border-radius:8px;margin-bottom:24px}
+  & .coverage {background:conic-gradient(var(--ink) var(--done),var(--line) 0)}
+  & .coverage::before {background:var(--surface)}
+  & .levelCards {gap:0;margin-bottom:26px}
+  & .levelCard {border:0;border-radius:0;padding:2px clamp(16px,2vw,36px) 0}
+  & .levelCard h2 button {font-weight:650;letter-spacing:-.04em}
+  & .levelCard .link {color:var(--muted);font-size:.875rem}
+  & :is(.levelCard .link,.name,.levelCard h2 button):hover {text-decoration:underline;text-underline-offset:4px;color:var(--deepest,#111)}
+  & .levelMean {margin-top:14px;font-size:.875rem}
+  & .levelMean b {font-size:1.875rem;letter-spacing:-.045em}
+  & .miniPlot {background:repeating-linear-gradient(to top,var(--gridline,#eaeaea) 0 1px,transparent 1px 33.33%);margin-top:16px;margin-bottom:58px}
+  & .stem i {width:min(54%,32px);border-radius:2px 2px 0 0}
+  & .stem span {letter-spacing:0;font-size:.75rem}
+  & .stem:hover i {background:var(--deepest,#111)}
+  & .stem.lowest span {font-weight:750;color:var(--ink)}
+  & .lowNote {font-size:.925rem;line-height:1.5}
+  & .lowNote b {font-size:1rem;line-height:1.4}
+  & .lowNote:before {display:none}
+  & .stem[data-risk=true] i, & .col[data-risk=true] .bar {background:var(--signal)}
+  & .stem[data-risk=true] span, & .lowNote[data-risk=true] b, & .col[data-risk=true] :is(b,.x) {color:var(--risk);font-weight:700}
+  & .col.focus .bar {outline:2px solid var(--ink);outline-offset:2px}
+  & .col.focus .x {text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+  & .col[data-risk=true]:hover .bar {background:var(--risk)}
+  & .classList {border:0;border-top:1px solid var(--line);border-radius:0;padding:21px 0}
+  & .classList :is(td,th) {border-color:var(--gridline,#ededed)}
+  & .classList thead th {background:var(--surface)}
+  & .classList tr > :last-child {font-weight:650}
+  & .avatar {background:var(--avatar,#efefef);color:var(--ink)}
+  & .weak {background:var(--wash);color:var(--risk);font-weight:650}
+  & .tile.weak:hover {background:var(--wash-hover,#ffdee2)}
+  & .blank {color:var(--muted)}
+  & .insight {background:var(--surface);border-color:transparent}
+  & .insight .art {display:none}
+  & .lessonActions .light {background:var(--ink);color:white;border-color:var(--ink)}
+  & .primary:hover, & .lessonActions .light:hover {background:var(--button-hover,#353535)}
+  & :is(.radar,.trend) text {fill:var(--ink)}
+  & .entry input:invalid {background:var(--wash);border-color:var(--risk)}
+  & :is(.retry,.error) {color:var(--risk)}
+  & .met {color:var(--ink);font-weight:700}
+  & dialog::backdrop {background:#0005}
+  & :is(.report .paper,.report .paperTools,.paperIcon) {filter:grayscale(1)}
+  & a {color:var(--ink)}
+  & :focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+}
+@media(min-width:1001px) {
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard:first-child {padding-left:0}
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard:last-child {padding-right:0}
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard+.levelCard {border-left:1px solid var(--line)}
+}
+@media(min-width:751px) and (max-width:1000px) {
+ html:is([data-palette=ink],[data-palette=cream]) .levelCards {row-gap:26px}
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard:nth-child(odd) {padding-left:0}
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard:nth-child(even) {padding-right:0;border-left:1px solid var(--line)}
+}
+@media(max-width:750px) {
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard {padding:0}
+ html:is([data-palette=ink],[data-palette=cream]) .levelCard+.levelCard {margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+ html:is([data-palette=ink],[data-palette=cream]) .levelMean b {font-size:1.55rem}
+ html:is([data-palette=ink],[data-palette=cream]) .classCounts span {font-size:clamp(.71rem,3.2vw,.875rem)}
+ html:is([data-palette=ink],[data-palette=cream]) .miniPlot {margin-bottom:54px}
+}
+
+.riskKey {display:none}
+html:is([data-palette=ink],[data-palette=cream]) .riskKey {display:inline-flex;align-items:center;gap:7px}
+html:is([data-palette=ink],[data-palette=cream]) .riskKey::before {content:"";width:8px;height:8px;background:var(--signal);border-radius:2px}
+html:is([data-palette=ink],[data-palette=cream]) .levelCards .levelCard {border-radius:0}
+html:is([data-palette=ink],[data-palette=cream]) .title {flex-wrap:wrap;row-gap:6px}
+@media(min-width:751px) and (max-width:1240px) {
+ html:is([data-palette=ink],[data-palette=cream]) .heading {flex-wrap:wrap}
+}

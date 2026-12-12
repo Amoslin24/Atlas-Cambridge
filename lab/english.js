@@ -766,6 +766,8 @@ export const messages = {
 const pattern = new RegExp(Object.keys(messages).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"gu");
 const han=/[\u4e00-\u9fff]/u;
 export function english(value) {
+  if (value === "分项均分低于各级别目标") return "Part mean below level target";
+  if (value.startsWith("分项均分低于 ")) return value.replace("分项均分低于 ", "Part mean below ").replace("盾", "shields");
   if (!han.test(value))return value;
   const trim=value.trim();
   if(Object.hasOwn(messages,trim))return value.replace(trim,messages[trim]);

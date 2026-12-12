@@ -230,6 +230,8 @@ function report() {
 function render() {
   const p = page === "group",
     combined = p && allLevels,
+    riskLimits = p ? unique((combined ? sitting(db,exam) : [exam]).map(e=>target(e) + unit(e))) : [],
+    legend = riskLimits.length === 1 ? "分项均分低于 " + riskLimits[0] : "分项均分低于各级别目标",
     n = stats.students.filter((x) => x.status === "Partial" || x.complete).length,
     abs = stats.students.filter((x) => x.row?.absent).length;
   app.innerHTML = `<header><div class="top wrap"><div class="brand">${markLogo}Merit<span>${classroom ? "我的班级" : example === "practice" ? "复测示例" : journey ? "跨学期示例" : example === "reading" ? "读写示例" : "演示班级"}</span></div>
@@ -238,7 +240,7 @@ function render() {
    .join("")}</nav>
  <div class="tools">${controls}${btn("data", (classroom ? "数据管理" : "演示数据") + icon("down"), "plain", "data")}</div></div></header>
  <main class="wrap"><div class="heading"><div class="title"><h1>${combined ? "班级总览" : p ? "班级分析" : page === "entry" ? "成绩录入" : "学生档案"}</h1>
- ${combined ? `<small>${sitting(db,exam).length} 个级别</small>` : p ? `<small>${n} 人有成绩 · ${abs} 人缺考${stats.students.length - n - abs ? " · " + (stats.students.length - n - abs) + " 人未录分" : ""}</small>` : ""}</div>${filters()}</div>
+ ${combined ? `<small>${sitting(db,exam).length} 个级别</small>` : p ? `<small>${n} 人有成绩 · ${abs} 人缺考${stats.students.length - n - abs ? " · " + (stats.students.length - n - abs) + " 人未录分" : ""}</small>` : ""}${p ? `<small class="riskKey">${legend}</small>` : ""}</div>${filters()}</div>
  ${combined ? overview(sitting(db, exam), people) : p ? groupView() : page === "entry" ? entry() : person()}
  <footer>${journey ? '独立示例，修改仅保留在此示例中。 <a href="./">返回实验版</a>' : "Merit · 剑桥成绩工作台　数据仅保存在当前浏览器" + reminder()}</footer></main>`;
 }
