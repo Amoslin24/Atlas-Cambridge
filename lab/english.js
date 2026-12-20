@@ -1,4 +1,7 @@
 export const messages = {
+  "阅读教学": "Reading",
+  "本题教法与练习": "Teach this part",
+  "阅读题型索引": "Reading tasks",
   "Merit · 剑桥成绩工作台　数据仅保存在当前浏览器": "Merit · Cambridge assessment workspace · Saved in this browser",
   "数据仅保存在当前浏览器": "Saved in this browser",
   "演示班级": "Demo",

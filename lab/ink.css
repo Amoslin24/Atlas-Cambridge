@@ -157,3 +157,14 @@ html:is([data-palette=ink],[data-palette=cream]) .title {flex-wrap:wrap;row-gap:
 @media(min-width:751px) and (max-width:1240px) {
  html:is([data-palette=ink],[data-palette=cream]) .heading {flex-wrap:wrap}
 }
+
+/* Teaching views use the score page's palette and leave edits mounted. */
+.top nav{gap:clamp(2px,1.1vw,17px)}
+.top nav button{white-space:nowrap;padding-inline:clamp(6px,.75vw,13px)}
+.emptyTeach{height:46px;justify-content:center;border-top:1px solid var(--line)}
+.emptyTeach button{color:var(--accent);font-weight:600}
+.lessonActions{flex-wrap:wrap}
+@media(max-width:1260px){.top .brand span{display:none}.top nav{gap:3px}.top nav button .icon{display:none}}
+@media(min-width:751px) and (max-width:980px){.top{height:auto;grid-template-columns:1fr auto;padding-top:10px}.top nav{grid-column:1/-1;grid-row:2;justify-content:center;gap:26px}.top nav button{padding:8px 6px}}
+@media(max-width:520px){.top nav button{font-size:clamp(12px,3.48vw,15px);padding:10px 3px}.emptyTeach button{padding-inline:20px}}
+@media print{.emptyTeach{display:none!important}}

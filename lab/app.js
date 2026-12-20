@@ -1,3 +1,4 @@
+import {setupTeaching,links,contextual} from "./teaching/navigation.js";
 import { setupDisplay, controls, ask, t } from "./display.js";
 import {
   brief,
@@ -151,7 +152,7 @@ function reminder(){
 function start() {
   if (!db.exams.length) {
     people = directory(db); exam=undefined;student=undefined;
-    app.innerHTML = `<header><div class="wrap introTop"><div class="brand">${markLogo}Merit<span>我的班级</span></div><div class="tools">${controls}</div></div></header>
+    app.innerHTML = `<header><div class="wrap introTop"><div class="brand">${markLogo}Merit<span>我的班级</span></div><div class="tools">${controls}</div></div><nav class="emptyTeach">${links}</nav></header>
  <main class="welcome"><section><svg class="paperIcon" viewBox="0 0 140 104" aria-hidden="true" fill="none"><path d="M20 73 99 61l30 16-76 17Z" fill="var(--lav)"/><g transform="rotate(-12 60 50)"><rect x="34" y="15" width="62" height="75" rx="5" fill="var(--lav)" stroke="var(--bar)" stroke-width="1.8"/></g><g transform="rotate(7 75 48)"><rect x="46" y="9" width="61" height="78" rx="5" fill="white" stroke="var(--accent)" stroke-width="2"/><path d="M56 22h23m-23 6h37M56 68h41M56 76h28" stroke="var(--bar)" stroke-width="2" stroke-linecap="round"/><path d="M60 59V46m20 13V39m10 20V34" stroke="var(--accent)" stroke-width="7"/><path d="M70 59V50" stroke="var(--gold)" stroke-width="7"/></g><path d="m26 21 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="var(--gold)"/></svg><h1>${people.size?"已建立 "+people.size+" 份档案":"导入第一场考试"}</h1>
  <p>实验站和旧站的 JSON 备份都能直接导入。</p>
  <div class="stack">${btn("rosters","学生名单与 SET","","people")}${people.size?btn("new","新建考试","primary")+btn("data","数据管理"):""}${btn("batch", "导入 Excel 或 CSV", "primary", "plus")}${btn("batch", "选择级别并下载 Excel 模板", "link", "download")}${classroom ? btn("legacy", "导入或恢复备份 · JSON","","history") : btn("restore", "恢复 Merit 备份")}</div>
@@ -237,7 +238,7 @@ function render() {
   app.innerHTML = `<header><div class="top wrap"><div class="brand">${markLogo}Merit<span>${classroom ? "我的班级" : example === "practice" ? "复测示例" : journey ? "跨学期示例" : example === "reading" ? "读写示例" : "演示班级"}</span></div>
  <nav>${Object.entries(pages)
    .map(([k, v]) => btn("nav:" + k, v, page === k ? "active" : "", k))
-   .join("")}</nav>
+   .join("")}${links}</nav>
  <div class="tools">${controls}${btn("data", (classroom ? "数据管理" : "演示数据") + icon("down"), "plain", "data")}</div></div></header>
  <main class="wrap"><div class="heading"><div class="title"><h1>${combined ? "班级总览" : p ? "班级分析" : page === "entry" ? "成绩录入" : "学生档案"}</h1>
  ${combined ? `<small>${sitting(db,exam).length} 个级别</small>` : p ? `<small>${n} 人有成绩 · ${abs} 人缺考${stats.students.length - n - abs ? " · " + (stats.students.length - n - abs) + " 人未录分" : ""}</small>` : ""}${p ? `<small class="riskKey">${legend}</small>` : ""}</div>${filters()}</div>
@@ -260,7 +261,7 @@ function groupView() {
  <aside class="insight">${art}<div class="tag">${icon("star")}${min && need.length ? "优先练习" : "分项练习"}</div>
  <h2>${part(exam, focus)}</h2><p class="note">${focus.count ? `班均 <b>${score(exam, focus.value)}</b>　${focus.count} 人中 ${need.length} 人低于 ${target(exam, focus)}${unit(exam)}` : "本项暂无成绩"}</p>
  <p>${advice(exam, focus)}</p>
- <div class="lessonActions">${practiceList.length ? btn("practice", !need.length ? "查看练习分组" : off ? "分组练习与对比" : "分组练习与复测", "light", "people") : ""}${need.length ? btn("filter", filter ? "全部学生" : `查看 ${need.length} 人名单`, "link") : ""}</div></aside></div>
+ <div class="lessonActions">${contextual(exam.level,focus)}${practiceList.length ? btn("practice", !need.length ? "查看练习分组" : off ? "分组练习与对比" : "分组练习与复测", "light", "people") : ""}${need.length ? btn("filter", filter ? "全部学生" : `查看 ${need.length} 人名单`, "link") : ""}</div></aside></div>
  <section class="heat"><div class="line"><h2>${filter ? part(exam, focus) + " 练习名单" : "成绩热力图"}</h2>
  <div class="legend">${off ? "低分" : "低得分率"}<span class="swatch">${["weak", "mid", "good", "high"].map((c) => `<i class="${c}"></i>`).join("")}</span>${off ? "高分" : "高得分率"}</div></div>
  ${table(filter ? need : students, false)}
@@ -985,3 +986,5 @@ try {
 } catch (err) {
   app.textContent = "无法打开本机实验数据，原记录已保留。" + err.message;
 }
+
+setupTeaching(app);
