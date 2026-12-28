@@ -1,5 +1,5 @@
 import library from './reading-content.js'
-export function attachReading(root,exit){
+export function attachReading(root,exit,openGrammar){
   root.innerHTML=`<link rel="stylesheet" href="${new URL('./reading.css',import.meta.url)}">`+"<header><div class=\"brand\"><button class=\"back\" data-exit aria-label=\"返回 Merit\">← Merit</button><svg width=\"38\" height=\"36\" viewBox=\"0 0 40 36\" fill=\"none\" stroke=\"#ecbb72\" stroke-width=\"2\"><path d=\"M2 8v20q10-1 18 5 8-6 18-5V8M20 30Q14 24 6 24V4Q15 4 20 10Q25 4 34 4V24Q26 24 20 30V10\"/></svg><span>阅读教学<small>Cambridge Reading</small></span></div><nav><button data-view=\"compare\">能力对比</button><button data-view=\"map\">进阶总表</button><button data-view=\"exam\">题型索引</button><button data-view=\"guide\">教学指南</button></nav><button id=\"print\" aria-label=\"打印本页\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.6\" fill=\"none\"><path d=\"M6 9V3H18V9M6 17H3V9H21V17H18M6 14H18V22H6Z\"/></svg><span>打印</span></button></header>\n<main id=\"app\"></main><dialog id=\"stage\"></dialog>"
 const {data,parts,levels,cefr,times,refs}=library, $=s=>root.querySelector(s), app=$('#app'), stage=$('#stage')
 let i=0,t=0,l=0,page='compare',m=0
@@ -22,6 +22,22 @@ function matrix(){return '<div class="intro"><h1>阅读能力进阶总表</h1><p
 function draw(){
 root.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===page))
 app.innerHTML=page==='compare'?compare():page==='exam'?exams():page==='map'?matrix():guide()
+if (page==='compare' && (i===4 || i===8) && openGrammar) {
+  const links = document.createElement('div');
+  links.className = 'row';
+  links.style.cssText = 'flex-wrap:wrap;gap:10px;margin:14px 0';
+  const options = i===4
+    ? [['path-5','语法图谱 · 前文指代'],['path-6','语法图谱 · 逻辑关系']]
+    : [['overview','语法图谱 · 全级总览'],['path-11','语法图谱 · 拆解长句']];
+  for (const [id, label] of options) {
+    const button = document.createElement('button');
+    button.className = 'outline';
+    button.textContent = label;
+    button.onclick = () => openGrammar(id);
+    links.append(button);
+  }
+  app.querySelector('.desc').after(links);
+}
 }
 function goto(p,j=i,k=l,x=t){page=p;i=j;l=k;t=x;let hash='reading/'+[p,i,l,t].join('-');if(location.hash.slice(1)!==hash)history.pushState(history.state,'','#'+hash);draw()}
 function readurl(){let [p,a,b,c]=location.hash.slice('#reading/'.length).split('-');page=['compare','exam','guide','map'].includes(p)?p:'compare';i=/^[0-9]$/.test(a)?+a:0;l=/^[0-3]$/.test(b)?+b:0;t=/^[0-3]$/.test(c)?+c:0;draw()}

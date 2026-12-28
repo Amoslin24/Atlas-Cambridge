@@ -13,7 +13,8 @@ export function readingPath(target) {
   return "compare-"+skill+"-"+j+"-0";
 }
 
-export const links = '<button type="button" data-learn="map-0-3-0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>阅读教学</button>';
+export const links = '<button type="button" data-learn="map-0-3-0"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>阅读教学</button>' +
+  '<button type="button" data-grammar="A1-12"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 12h5m5-7h-5v14h5"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/></svg>语法图谱</button>';
 export function contextual(level, field) {
   if (!examLevels.includes(level) || !["R","U"].includes(field.skill)) return "";
   const id = targetFor(level,field.id);
@@ -21,9 +22,10 @@ export function contextual(level, field) {
   return '<button class="light" data-learn="'+readingPath(id)+'">'+label+'</button>';
 }
 
-// Leave the score form mounted. Never put exam records or student IDs into the reading URL.
+// Both teaching views leave the score editor mounted. URLs contain only lesson identifiers.
 export function setupTeaching(workspace) {
-  let savedScroll = 0, tag, reader, originControl, seq = 0;
+  let savedScroll = 0, originControl, seq = 0;
+  const views = new Map();
   function go(hash) {
     if (!workspace.hidden) {
       savedScroll = window.scrollY;
@@ -34,40 +36,50 @@ export function setupTeaching(workspace) {
   }
   async function route() {
     const token = ++seq;
-    const active = location.hash.startsWith("#reading/");
-    if (active && !reader) {
+    const active = location.hash.startsWith('#reading/') ? 'reading'
+      : location.hash.startsWith('#grammar/') ? 'grammar' : '';
+    if (active && !views.has(active)) {
+      let tag;
       try {
-        const {attachReading} = await import("./reading.js");
+        const grammar = active === 'grammar';
+        const mod = grammar ? await import('./grammar.js?v=1') : await import('./reading.js?v=grammar1');
         if (token !== seq) return;
-        tag = document.createElement("div");
+        tag = document.createElement('div');
         tag.hidden = true;
+        tag.lang = 'zh-CN';
+        tag.setAttribute('translate','no');
         document.body.append(tag);
-        reader = attachReading(tag.attachShadow({mode:"open"}), () => go(""));
-      } catch (err) {
+        const shadow = tag.attachShadow({mode:'open'});
+        const view = grammar ? mod.attachGrammar(shadow,go)
+          : mod.attachReading(shadow,() => go(''), id => go('#grammar/'+id));
+        views.set(active,{tag,view});
+      } catch (error) {
         tag?.remove();
-        tag = null;
-        console.error(err);
-        alert("无法加载阅读材料，请刷新后重试。");
-        go("");
-        return;
+        if (token !== seq) return;
+        console.error(error);
+        alert('无法加载'+(active==='grammar'?'语法图谱':'阅读材料')+'，请刷新后重试。');
+        history.replaceState(null,'',location.pathname+location.search);
+        return route();
       }
     }
-    if (reader?.stage.open) reader.stage.close();
-    if (tag) tag.hidden = !active;
+    for(const [name,{tag,view}] of views){
+      if(view.stage?.open) view.stage.close();
+      tag.hidden = active !== name;
+    }
     const wasActive = workspace.hidden;
-    workspace.hidden = active;
+    workspace.hidden = Boolean(active);
     if (active) {
-      reader.readurl();
       window.scrollTo(0,0);
+      views.get(active).view.readurl();
     } else if (wasActive) {
       window.scrollTo(0,savedScroll);
       originControl?.focus({preventScroll:true});
     }
   }
-  document.addEventListener("click", e => {
-    const b = e.target.closest("[data-learn]");
-    if (b) go("#reading/" + b.dataset.learn);
+  workspace.addEventListener('click', e => {
+    const b=e.target.closest('[data-learn],[data-grammar]');
+    if (b) go(b.hasAttribute('data-grammar') ? '#grammar/'+b.dataset.grammar : '#reading/'+b.dataset.learn);
   });
-  window.addEventListener("popstate",route);
+  window.addEventListener('popstate',route);
   route();
 }
